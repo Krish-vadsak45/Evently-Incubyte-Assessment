@@ -119,7 +119,8 @@ export function createApiClient(config: ApiClientConfig = {}) {
       headers['Content-Type'] = 'application/json';
     }
 
-    if (options.token) {
+    const hasAuthToken = typeof options.token === 'string' && options.token.trim().length > 0;
+    if (hasAuthToken) {
       headers.Authorization = `Bearer ${options.token}`;
     }
 
@@ -142,6 +143,10 @@ export function createApiClient(config: ApiClientConfig = {}) {
       );
     }
 
+    if (response.status === 401 && hasAuthToken && !AUTH_CREDENTIAL_PATHS.has(normalizedPath)) {
+      config.onUnauthorized?.();
+    }
+
     const rawText = await response.text();
     let parsed: unknown;
     if (rawText.trim().length > 0) {
@@ -160,10 +165,6 @@ export function createApiClient(config: ApiClientConfig = {}) {
         response.status,
         'INVALID_RESPONSE',
       );
-    }
-
-    if (response.status === 401 && !AUTH_CREDENTIAL_PATHS.has(normalizedPath)) {
-      config.onUnauthorized?.();
     }
 
     if (!response.ok) {

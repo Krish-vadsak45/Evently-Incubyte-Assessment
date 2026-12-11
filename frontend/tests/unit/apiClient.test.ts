@@ -176,6 +176,68 @@ describe('Centralized API Client (Unit)', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
+  it('does not invoke onUnauthorized when a public request without a token receives 401', async () => {
+    const onUnauthorized = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } },
+          401,
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } },
+          401,
+        ),
+      );
+
+    const client = createApiClient({
+      getBaseUrl: () => 'http://localhost:5000/api',
+      fetchImpl: fetchMock,
+      onUnauthorized,
+    });
+
+    await expect(client.get('/events/search?includePast=true')).rejects.toMatchObject({
+      status: 401,
+      code: 'UNAUTHORIZED',
+    });
+    await expect(
+      client.get('/events/search?includePast=true', { token: '' }),
+    ).rejects.toMatchObject({
+      status: 401,
+      code: 'UNAUTHORIZED',
+    });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('invokes onUnauthorized before body parsing on empty or malformed 401 responses for authenticated requests', async () => {
+    const onUnauthorized = vi.fn();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      .mockResolvedValueOnce(new Response('<html>401 Unauthorized</html>', { status: 401 }));
+
+    const client = createApiClient({
+      getBaseUrl: () => 'http://localhost:5000/api',
+      fetchImpl: fetchMock,
+      onUnauthorized,
+    });
+
+    await expect(client.get('/bookings/me', { token: 'expired-jwt' })).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_RESPONSE',
+    });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    await expect(client.get('/bookings/me', { token: 'expired-jwt' })).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_RESPONSE',
+    });
+    expect(onUnauthorized).toHaveBeenCalledTimes(2);
+  });
+
   it('propagates AbortSignal to fetch', async () => {
     const controller = new AbortController();
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: {} }));

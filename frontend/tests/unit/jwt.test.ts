@@ -64,4 +64,17 @@ describe('JWT Client Utility (Unit)', () => {
     expect(isJwtExpired(stringExp, fixedNowMs)).toBe(true);
     expect(isJwtExpired(nullExp, fixedNowMs)).toBe(true);
   });
+
+  it('rejects whitespace-containing JWT payload segments', () => {
+    const validPayload = encodeBase64Url(JSON.stringify({ sub: 'u1', exp: fixedNowSec + 3600 }));
+    const spacedPayload = `${validPayload.slice(0, 4)} ${validPayload.slice(4)}`;
+    const newlinePayload = `${validPayload}\n`;
+    const tokenWithSpace = `header.${spacedPayload}.sig`;
+    const tokenWithNewline = `header.${newlinePayload}.sig`;
+
+    expect(decodeJwtPayload(tokenWithSpace)).toBeNull();
+    expect(decodeJwtPayload(tokenWithNewline)).toBeNull();
+    expect(isJwtExpired(tokenWithSpace, fixedNowMs)).toBe(true);
+    expect(isJwtExpired(tokenWithNewline, fixedNowMs)).toBe(true);
+  });
 });

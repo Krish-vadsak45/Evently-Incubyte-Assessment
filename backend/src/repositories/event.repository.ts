@@ -195,7 +195,7 @@ export class MongooseEventRepository implements IEventRepository {
       const updated = await Event.findByIdAndUpdate(
         id,
         { $set: input },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       );
       return updated ? toEventRecord(updated) : null;
     } catch (err) {

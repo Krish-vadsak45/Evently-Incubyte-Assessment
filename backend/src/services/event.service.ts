@@ -169,6 +169,14 @@ export class EventService {
     }
   }
 
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    const updated = await this.eventRepository.addSeats(id, seats);
+    if (!updated) {
+      throw new NotFoundError('Event not found');
+    }
+    return updated;
+  }
+
   private buildUpdatePersistenceInput(input: UpdateEventInput): UpdateEventPersistenceInput {
     const update: UpdateEventPersistenceInput = {};
     if (input.eventCode !== undefined) update.eventCode = input.eventCode.trim().toUpperCase();

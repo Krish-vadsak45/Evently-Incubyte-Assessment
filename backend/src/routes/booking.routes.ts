@@ -8,7 +8,11 @@ import { MongooseBookingRepository } from '../repositories/booking.repository.js
 import { MongooseEventRepository } from '../repositories/event.repository.js';
 import { MongooseUserRepository } from '../repositories/user.repository.js';
 import { BookingService } from '../services/booking.service.js';
-import { bookTicketsSchema, listMyBookingsQuerySchema } from '../validators/booking.validator.js';
+import {
+  bookingIdParamSchema,
+  bookTicketsSchema,
+  listMyBookingsQuerySchema,
+} from '../validators/booking.validator.js';
 import { eventIdParamSchema } from '../validators/event.validator.js';
 
 function createBookingRouteContext(env: EnvConfig): {
@@ -50,6 +54,13 @@ export function createBookingRouter(env: EnvConfig): Router {
     authenticate,
     validateQuery(listMyBookingsQuerySchema),
     bookingController.getMyBookings,
+  );
+
+  router.post(
+    '/:id/cancel',
+    authenticate,
+    validateParams(bookingIdParamSchema),
+    bookingController.cancelBooking,
   );
 
   return router;

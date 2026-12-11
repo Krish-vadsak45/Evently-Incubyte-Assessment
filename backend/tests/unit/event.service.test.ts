@@ -36,11 +36,15 @@ describe('EventService (Unit)', () => {
       updateById: vi.fn(),
       deleteById: vi.fn(),
       reserveSeats: vi.fn(),
+      restoreSeats: vi.fn(),
+      addSeats: vi.fn(),
     };
     const bookingRepo: IBookingRepository = {
       existsForEvent: vi.fn(),
       hasConfirmedBookingsForEvent: vi.fn(),
+      findById: vi.fn(),
       createBooking: vi.fn(),
+      cancelConfirmedBooking: vi.fn(),
       findByUserId: vi.fn(),
     };
     const service = new EventService(eventRepo, bookingRepo, () => fixedNow);
@@ -266,6 +270,35 @@ describe('EventService (Unit)', () => {
       expect(eventRepo.deleteById).toHaveBeenCalledWith(existing.id);
 
       await expect(service.deleteEvent(existing.id)).rejects.toBeInstanceOf(NotFoundError);
+    });
+  });
+
+  describe('addSeats', () => {
+    it('atomically increments seats and returns the updated event for upcoming and past events', async () => {
+      const { eventRepo, service } = createMocks();
+      const updatedUpcoming = makeEventRecord({ seatsAvailable: 200 });
+      const updatedPast = makeEventRecord({ dateTime: pastDate, seatsAvailable: 80 });
+
+      vi.mocked(eventRepo.addSeats)
+        .mockResolvedValueOnce(updatedUpcoming)
+        .mockResolvedValueOnce(updatedPast);
+
+      const res1 = await service.addSeats(updatedUpcoming.id, 50);
+      expect(eventRepo.addSeats).toHaveBeenNthCalledWith(1, updatedUpcoming.id, 50);
+      expect(res1.seatsAvailable).toBe(200);
+
+      const res2 = await service.addSeats(updatedPast.id, 30);
+      expect(eventRepo.addSeats).toHaveBeenNthCalledWith(2, updatedPast.id, 30);
+      expect(res2.seatsAvailable).toBe(80);
+    });
+
+    it('throws NotFoundError (404) when event does not exist', async () => {
+      const { eventRepo, service } = createMocks();
+      vi.mocked(eventRepo.addSeats).mockResolvedValue(null);
+
+      await expect(service.addSeats('507f1f77bcf86cd799439011', 25)).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
     });
   });
 });

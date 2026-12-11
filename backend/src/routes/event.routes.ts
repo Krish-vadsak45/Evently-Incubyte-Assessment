@@ -9,6 +9,7 @@ import { MongooseUserRepository } from '../repositories/user.repository.js';
 import { EventService } from '../services/event.service.js';
 import {
   SearchEventsQuery,
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
@@ -82,6 +83,14 @@ export function createEventRouter(env: EnvConfig): Router {
     requireAdmin,
     validateParams(eventIdParamSchema),
     eventController.remove,
+  );
+  router.post(
+    '/:id/add-seats',
+    authenticate,
+    requireAdmin,
+    validateParams(eventIdParamSchema),
+    validateBody(addSeatsSchema),
+    eventController.addSeats,
   );
 
   return router;

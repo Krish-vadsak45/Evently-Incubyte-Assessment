@@ -58,10 +58,17 @@ export interface FindUserBookingsOptions {
 export interface IBookingRepository {
   existsForEvent(eventId: string): Promise<boolean>;
   hasConfirmedBookingsForEvent(eventId: string): Promise<boolean>;
+  findById(id: string, session?: TransactionSession): Promise<BookingRecord | null>;
   createBooking(
     input: CreateBookingPersistenceInput,
     session?: TransactionSession,
   ): Promise<BookingRecord>;
+  cancelConfirmedBooking(
+    bookingId: string,
+    userId: string,
+    cancelledAt: Date,
+    session?: TransactionSession,
+  ): Promise<BookingRecord | null>;
   findByUserId(
     userId: string,
     options: FindUserBookingsOptions,
@@ -128,6 +135,15 @@ export class MongooseBookingRepository implements IBookingRepository {
     return found !== null;
   }
 
+  async findById(id: string, session?: TransactionSession): Promise<BookingRecord | null> {
+    const query = Booking.findById(id);
+    if (session) {
+      query.session(session as ClientSession);
+    }
+    const doc = await query;
+    return doc ? toBookingRecord(doc) : null;
+  }
+
   async createBooking(
     input: CreateBookingPersistenceInput,
     session?: TransactionSession,
@@ -140,6 +156,33 @@ export class MongooseBookingRepository implements IBookingRepository {
       throw new Error('Failed to persist booking record');
     }
     return toBookingRecord(created);
+  }
+
+  async cancelConfirmedBooking(
+    bookingId: string,
+    userId: string,
+    cancelledAt: Date,
+    session?: TransactionSession,
+  ): Promise<BookingRecord | null> {
+    const updated = await Booking.findOneAndUpdate(
+      {
+        _id: bookingId,
+        userId,
+        status: 'confirmed',
+      },
+      {
+        $set: {
+          status: 'cancelled',
+          cancelledAt,
+        },
+      },
+      {
+        returnDocument: 'after',
+        ...(session ? { session: session as ClientSession } : {}),
+      },
+    );
+
+    return updated ? toBookingRecord(updated) : null;
   }
 
   async findByUserId(

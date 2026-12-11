@@ -1,5 +1,6 @@
 import { ConflictError } from '../errors/AppError.js';
 import { User, UserDocument, UserRole } from '../models/User.js';
+import { isMongoDuplicateKeyError } from '../utils/mongoErrors.js';
 
 export interface PublicUserRecord {
   id: string;
@@ -37,10 +38,6 @@ function toPublicUserRecord(doc: UserDocument): PublicUserRecord {
   };
 }
 
-function isDuplicateKeyError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
-}
-
 export class MongooseUserRepository implements IUserRepository {
   async findByEmail(email: string): Promise<PublicUserRecord | null> {
     const doc = await User.findOne({ email: email.trim().toLowerCase() });
@@ -74,7 +71,7 @@ export class MongooseUserRepository implements IUserRepository {
       });
       return toPublicUserRecord(created);
     } catch (err) {
-      if (isDuplicateKeyError(err)) {
+      if (isMongoDuplicateKeyError(err)) {
         throw new ConflictError('Email is already registered');
       }
       throw err;

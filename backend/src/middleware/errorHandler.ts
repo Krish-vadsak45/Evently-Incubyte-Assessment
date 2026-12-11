@@ -2,10 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { EnvConfig } from '../config/env.js';
 import { AppError } from '../errors/AppError.js';
-
-function isMongoDuplicateKeyError(err: unknown): boolean {
-  return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000;
-}
+import { isMongoDuplicateKeyError } from '../utils/mongoErrors.js';
 
 function isMalformedJsonError(err: unknown): boolean {
   return err instanceof SyntaxError && 'status' in err && err.status === 400;

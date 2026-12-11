@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
@@ -130,6 +131,36 @@ describe('Event Zod Validators', () => {
       expect(() => searchEventsQuerySchema.parse({ minPrice: '12.345' })).toThrow();
       expect(() => searchEventsQuerySchema.parse({ minPrice: 'abc' })).toThrow();
       expect(() => searchEventsQuerySchema.parse({ includePast: 'yes' })).toThrow();
+    });
+  });
+
+  describe('addSeatsSchema', () => {
+    it('accepts positive safe integers and strips untrusted extra properties', () => {
+      const parsed = addSeatsSchema.parse({
+        seats: 50,
+        role: 'admin',
+        userId: '507f1f77bcf86cd799439011',
+        ticketPrice: 0,
+        seatsAvailable: 9999,
+      });
+
+      expect(parsed).toEqual({ seats: 50 });
+      expect('role' in parsed).toBe(false);
+      expect('userId' in parsed).toBe(false);
+      expect('ticketPrice' in parsed).toBe(false);
+      expect('seatsAvailable' in parsed).toBe(false);
+    });
+
+    it('rejects zero, negative, fractional, string, null, missing, non-finite, and unsafe integers', () => {
+      expect(() => addSeatsSchema.parse({ seats: 0 })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: -10 })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: 12.5 })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: '50' })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: null })).toThrow();
+      expect(() => addSeatsSchema.parse({})).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: Number.NaN })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: Number.POSITIVE_INFINITY })).toThrow();
+      expect(() => addSeatsSchema.parse({ seats: Number.MAX_SAFE_INTEGER + 1 })).toThrow();
     });
   });
 });

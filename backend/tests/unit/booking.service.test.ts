@@ -67,6 +67,7 @@ describe('BookingService (Unit)', () => {
       deleteById: vi.fn(),
       reserveSeats: vi.fn(),
       restoreSeats: vi.fn(),
+      addSeats: vi.fn(),
     };
     const bookingRepo: IBookingRepository = {
       existsForEvent: vi.fn(),

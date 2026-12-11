@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { EventService } from '../services/event.service.js';
 import {
+  AddSeatsInput,
   CreateEventInput,
   EventIdParam,
   ListEventsQuery,
@@ -69,6 +70,17 @@ export class EventController {
     res.status(200).json({
       success: true,
       data: { deletedId: id },
+    });
+  };
+
+  addSeats = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.validatedParams as EventIdParam;
+    const { seats } = req.body as AddSeatsInput;
+    const event = await this.eventService.addSeats(id, seats);
+
+    res.status(200).json({
+      success: true,
+      data: { event },
     });
   };
 }

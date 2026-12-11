@@ -365,4 +365,116 @@ describe('Event Routes Integration (/api/events)', () => {
       expect(afterDelete.status).toBe(404);
     });
   });
+
+  describe('POST /api/events/:id/add-seats', () => {
+    let upcomingEventId = '';
+    let pastEventId = '';
+
+    beforeEach(async () => {
+      const upcoming = await Event.create({
+        eventCode: 'EVT-SEATS-UP',
+        name: 'Add Seats Upcoming',
+        description: 'Upcoming event for add-seats endpoint integration tests.',
+        venue: 'Main Arena',
+        category: 'concert',
+        dateTime: new Date(futureDate1),
+        ticketPricePaise: 120000,
+        seatsAvailable: 40,
+      });
+      const past = await Event.create({
+        eventCode: 'EVT-SEATS-PAST',
+        name: 'Add Seats Past',
+        description: 'Past event permitted for add-seats under Option A.',
+        venue: 'Old Hall',
+        category: 'conference',
+        dateTime: new Date(pastDate),
+        ticketPricePaise: 80000,
+        seatsAvailable: 10,
+      });
+      upcomingEventId = upcoming._id.toString();
+      pastEventId = past._id.toString();
+    });
+
+    it('allows admin to add seats (200), ignores untrusted fields, and persists only seatsAvailable', async () => {
+      const res = await request(app)
+        .post(`/api/events/${upcomingEventId}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          seats: 50,
+          role: 'admin',
+          userId: regularUserId,
+          ticketPrice: 1,
+          seatsAvailable: 99999,
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.event).toMatchObject({
+        id: upcomingEventId,
+        eventCode: 'EVT-SEATS-UP',
+        name: 'Add Seats Upcoming',
+        ticketPrice: 1200,
+        ticketPricePaise: 120000,
+        seatsAvailable: 90,
+      });
+
+      const dbEvent = await Event.findById(upcomingEventId);
+      expect(dbEvent?.seatsAvailable).toBe(90);
+      expect(dbEvent?.ticketPricePaise).toBe(120000);
+      expect(dbEvent?.name).toBe('Add Seats Upcoming');
+    });
+
+    it('permits admin to add seats to past events (Option A)', async () => {
+      const res = await request(app)
+        .post(`/api/events/${pastEventId}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 15 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.event.seatsAvailable).toBe(25);
+    });
+
+    it('rejects unauthenticated (401), non-admin (403), invalid ID (400), invalid seats (400), and missing event (404)', async () => {
+      const unauth = await request(app)
+        .post(`/api/events/${upcomingEventId}/add-seats`)
+        .send({ seats: 10 });
+      expect(unauth.status).toBe(401);
+
+      const nonAdmin = await request(app)
+        .post(`/api/events/${upcomingEventId}/add-seats`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ seats: 10 });
+      expect(nonAdmin.status).toBe(403);
+
+      const badId = await request(app)
+        .post('/api/events/not-a-valid-id/add-seats')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+      expect(badId.status).toBe(400);
+
+      for (const invalidBody of [
+        { seats: 0 },
+        { seats: -5 },
+        { seats: 2.5 },
+        { seats: '50' },
+        { seats: null },
+        {},
+      ]) {
+        const invalidRes = await request(app)
+          .post(`/api/events/${upcomingEventId}/add-seats`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send(invalidBody);
+        expect(invalidRes.status).toBe(400);
+      }
+
+      const missingRes = await request(app)
+        .post(`/api/events/${new Types.ObjectId().toString()}/add-seats`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ seats: 10 });
+      expect(missingRes.status).toBe(404);
+
+      const unchanged = await Event.findById(upcomingEventId);
+      expect(unchanged?.seatsAvailable).toBe(40);
+    });
+  });
 });

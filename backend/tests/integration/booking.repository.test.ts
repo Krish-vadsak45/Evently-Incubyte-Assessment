@@ -403,4 +403,41 @@ describe('Booking & Event Repository Integration (MongoMemoryReplSet)', () => {
     expect(persistedBooking?.cancelledAt).toBeNull();
     expect(persistedEvent?.seatsAvailable).toBe(8);
   });
+
+  it('atomically increments seats via addSeats, preserves other fields, handles concurrent increments, and returns null for missing events', async () => {
+    const event = await Event.create({
+      eventCode: 'EVT-ADD-SEATS',
+      name: 'Expandable Concert',
+      description: 'Tests atomic addSeats repository method.',
+      venue: 'Main Arena',
+      category: 'concert',
+      dateTime: futureDate,
+      ticketPricePaise: 175000,
+      seatsAvailable: 10,
+    });
+
+    const singleUpdate = await eventRepo.addSeats(event._id.toString(), 25);
+    expect(singleUpdate).not.toBeNull();
+    expect(singleUpdate?.seatsAvailable).toBe(35);
+    expect(singleUpdate?.eventCode).toBe('EVT-ADD-SEATS');
+    expect(singleUpdate?.ticketPricePaise).toBe(175000);
+
+    // Concurrent increments must preserve exact cumulative sum
+    const concurrentResults = await Promise.all([
+      eventRepo.addSeats(event._id.toString(), 10),
+      eventRepo.addSeats(event._id.toString(), 15),
+      eventRepo.addSeats(event._id.toString(), 20),
+    ]);
+    expect(concurrentResults.every((r) => r !== null)).toBe(true);
+
+    const finalDoc = await Event.findById(event._id);
+    expect(finalDoc?.seatsAvailable).toBe(80);
+    expect(finalDoc?.name).toBe('Expandable Concert');
+    expect(finalDoc?.venue).toBe('Main Arena');
+    expect(finalDoc?.ticketPricePaise).toBe(175000);
+
+    // Missing event returns null
+    const missing = await eventRepo.addSeats(new Types.ObjectId().toString(), 10);
+    expect(missing).toBeNull();
+  });
 });

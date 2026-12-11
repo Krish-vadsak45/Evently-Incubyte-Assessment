@@ -75,6 +75,11 @@ export interface IEventRepository {
     minDateTimeExclusive: Date,
     session?: TransactionSession,
   ): Promise<EventRecord | null>;
+  addSeats(
+    eventId: string,
+    seats: number,
+    session?: TransactionSession,
+  ): Promise<EventRecord | null>;
 }
 
 const SORT_FIELD_MAP: Record<EventSortField, string> = {
@@ -270,6 +275,23 @@ export class MongooseEventRepository implements IEventRepository {
         dateTime: { $gt: minDateTimeExclusive },
       },
       { $inc: { seatsAvailable: tickets } },
+      {
+        returnDocument: 'after',
+        ...(session ? { session: session as ClientSession } : {}),
+      },
+    );
+
+    return updated ? toEventRecord(updated) : null;
+  }
+
+  async addSeats(
+    eventId: string,
+    seats: number,
+    session?: TransactionSession,
+  ): Promise<EventRecord | null> {
+    const updated = await Event.findOneAndUpdate(
+      { _id: eventId },
+      { $inc: { seatsAvailable: seats } },
       {
         returnDocument: 'after',
         ...(session ? { session: session as ClientSession } : {}),

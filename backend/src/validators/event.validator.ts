@@ -117,6 +117,15 @@ export const updateEventSchema = createEventSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, 'At least one field must be provided for update');
 
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'seats must be a number' })
+    .finite('seats must be a finite number')
+    .int('seats must be a whole integer')
+    .min(1, 'seats must be at least 1')
+    .refine(Number.isSafeInteger, 'seats must be a safe integer'),
+});
+
 const paginationAndSortShape = {
   page: z.coerce.number().int('page must be an integer').min(1, 'page must be >= 1').default(1),
   limit: z.coerce
@@ -175,5 +184,6 @@ export const searchEventsQuerySchema = z
 export type EventIdParam = z.infer<typeof eventIdParamSchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

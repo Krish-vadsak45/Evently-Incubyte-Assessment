@@ -1,0 +1,52 @@
+# Evently — Development Checklist
+
+## Phase 0 — Repository & Environment Setup
+- [x] Inspect fresh repository and local tooling (`Node v22.13.0`, `npm 11.17.0`, `Git 2.47.1`).
+- [x] Initialize Git on `main` with configured author and assessment AI co-author trailer.
+- [x] Create monorepo layout, `.gitignore`, `.env.example`, `prompts/README.md`, and push initial commit (`7954f33`).
+
+## Phase 1 — Architecture, Database & Initial CI
+- [x] Create `feature/phase-1-foundation` branch from `main`.
+- [x] Configure TypeScript, Vitest (unit/integration/coverage), ESLint, and Prettier.
+- [x] TDD: `env.ts` Zod configuration parser, `AppError` hierarchy, and integer paise `money.ts`.
+- [x] TDD: `database.ts` connection lifecycle and `MongoMemoryReplSet` WiredTiger transaction helper.
+- [x] TDD: `User`, `Event`, and `Booking` Mongoose models, normalization, paise snapshots, and indexes.
+- [x] TDD: `GET /api/health` readiness endpoint and `createApp` / `server.ts` foundation.
+- [x] Create `.github/workflows/ci.yml`, `docs/architecture.md`, and `docs/checklist.md`.
+- [ ] Open PR from `feature/phase-1-foundation` into `main`, verify CI passes, and merge.
+
+## Phase 2 — Authentication & Authorization
+- [ ] TDD: Password hashing, JWT sign/verify, registration, login, `authenticate`, `authorize('admin')`, admin seed CLI.
+
+## Phase 3 — Event Management & Search
+- [ ] TDD: Admin event CRUD, unique `eventCode`, upcoming listing + pagination/sort, search/filter, safe deletion policy.
+
+## Phase 4 — Booking Engine & Concurrency
+- [ ] TDD: Atomic transactional booking, paise price snapshots, past-event & quantity validation, `GET /api/bookings/me`, concurrent booking race tests.
+
+## Phase 5 — Cancellation & Seat Management
+- [ ] TDD: Ownership & pre-start cancellation rules, exact-once seat restoration, concurrent cancellation tests, admin `add-seats`.
+
+## Phase 6 — Full REST API & Security Hardening
+- [ ] Rate limiting, recursive NoSQL input sanitization, centralized error middleware, full Supertest integration suite, expand CI.
+
+## Phase 7 — Frontend Foundation
+- [ ] React + Vite + Tailwind + Router + TanStack Query, `vercel.json`, graceful handling when `VITE_API_BASE_URL` is unset, `AuthContext`, protected/admin routes.
+
+## Phase 8 — User-Facing Features
+- [ ] Landing, debounced event discovery with filters/sort/pagination, event details, booking flow, My Bookings & cancellation modal.
+
+## Phase 9 — Admin Application
+- [ ] Admin dashboard, event create/edit forms, add-seats modal, safe delete confirmation.
+
+## Phase 10 — Frontend Testing & Full CI
+- [ ] Vitest + React Testing Library suites; expand `.github/workflows/ci.yml` with frontend lint, typecheck, tests, and build.
+
+## Phase 11 — Quality & Security Verification
+- [ ] Full test suites, coverage report, lint, typecheck, builds, security & concurrency review.
+
+## Phase 12 — Documentation & Submission Prep
+- [ ] Root `README.md`, `docs/api-documentation.md`, `docs/testing.md`, `My AI Usage`, screenshots, and `prompts/` chat export verification.
+
+## Phase 13 — Free-Tier Deployment & Final Verification
+- [ ] Deploy backend to Render Free, frontend to Vercel Hobby, verify MongoDB Atlas M0 connectivity, `/api/health`, and manual transaction booking/cancellation smoke test.

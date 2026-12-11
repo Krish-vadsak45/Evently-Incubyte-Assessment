@@ -1,0 +1,47 @@
+import cors from 'cors';
+import express, { Express } from 'express';
+import helmet from 'helmet';
+import { EnvConfig } from './config/env.js';
+import { healthRouter } from './routes/health.routes.js';
+
+/**
+ * Builds the configured Express application without opening a network port
+ * or connecting to the database, enabling isolated Supertest testing.
+ */
+export function createApp(env: EnvConfig): Express {
+  const app = express();
+
+  if (env.trustProxy) {
+    app.set('trust proxy', 1);
+  }
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || env.clientOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error('Origin not allowed by CORS'));
+      },
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    }),
+  );
+  app.use(express.json({ limit: '16kb' }));
+
+  app.use('/api/health', healthRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({
+      success: false,
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Route not found',
+      },
+    });
+  });
+
+  return app;
+}

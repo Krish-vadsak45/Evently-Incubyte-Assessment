@@ -2,6 +2,8 @@ import cors from 'cors';
 import express, { Express } from 'express';
 import helmet from 'helmet';
 import { EnvConfig } from './config/env.js';
+import { createErrorHandler } from './middleware/errorHandler.js';
+import { createAuthRouter } from './routes/auth.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 
 /**
@@ -32,6 +34,7 @@ export function createApp(env: EnvConfig): Express {
   app.use(express.json({ limit: '16kb' }));
 
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', createAuthRouter(env));
 
   app.use((_req, res) => {
     res.status(404).json({
@@ -42,6 +45,8 @@ export function createApp(env: EnvConfig): Express {
       },
     });
   });
+
+  app.use(createErrorHandler(env));
 
   return app;
 }

@@ -6,6 +6,9 @@ import { toPaise } from '../utils/money.js';
 export const EVENT_SORT_FIELDS = ['dateTime', 'ticketPrice', 'name', 'createdAt'] as const;
 export const SORT_ORDERS = ['asc', 'desc'] as const;
 
+export type EventSortField = (typeof EVENT_SORT_FIELDS)[number];
+export type SortOrder = (typeof SORT_ORDERS)[number];
+
 const EVENT_CODE_REGEX = /^[A-Z0-9_-]+$/i;
 
 function isValidInrAmount(value: number): boolean {

@@ -31,7 +31,7 @@
 - [ ] Rate limiting, recursive NoSQL input sanitization, centralized error middleware, full Supertest integration suite, expand CI.
 
 ## Phase 7 — Frontend Foundation
-- [ ] React + Vite + Tailwind + Router + TanStack Query, `vercel.json`, graceful handling when `VITE_API_BASE_URL` is unset, `AuthContext`, protected/admin routes.
+- [x] React + Vite + Tailwind + Router + TanStack Query, `vercel.json`, graceful handling when `VITE_API_BASE_URL` is unset, `AuthContext`, protected/admin routes.
 
 ## Phase 8 — User-Facing Features
 - [ ] Landing, debounced event discovery with filters/sort/pagination, event details, booking flow, My Bookings & cancellation modal.

@@ -13,10 +13,10 @@
 - [x] TDD: `User`, `Event`, and `Booking` Mongoose models, normalization, paise snapshots, and indexes.
 - [x] TDD: `GET /api/health` readiness endpoint and `createApp` / `server.ts` foundation.
 - [x] Create `.github/workflows/ci.yml`, `docs/architecture.md`, and `docs/checklist.md`.
-- [ ] Open PR from `feature/phase-1-foundation` into `main`, verify CI passes, and merge.
+- [x] Open PR from `feature/phase-1-foundation` into `main`, verify CI passes, and merge.
 
 ## Phase 2 — Authentication & Authorization
-- [ ] TDD: Password hashing, JWT sign/verify, registration, login, `authenticate`, `authorize('admin')`, admin seed CLI.
+- [x] TDD: Password hashing, JWT sign/verify, registration, login, `authenticate`, `authorize('admin')`, admin seed CLI.
 
 ## Phase 3 — Event Management & Search
 - [ ] TDD: Admin event CRUD, unique `eventCode`, upcoming listing + pagination/sort, search/filter, safe deletion policy.

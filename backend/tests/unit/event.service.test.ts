@@ -35,10 +35,13 @@ describe('EventService (Unit)', () => {
       findMany: vi.fn(),
       updateById: vi.fn(),
       deleteById: vi.fn(),
+      reserveSeats: vi.fn(),
     };
     const bookingRepo: IBookingRepository = {
       existsForEvent: vi.fn(),
       hasConfirmedBookingsForEvent: vi.fn(),
+      createBooking: vi.fn(),
+      findByUserId: vi.fn(),
     };
     const service = new EventService(eventRepo, bookingRepo, () => fixedNow);
     return { eventRepo, bookingRepo, service };

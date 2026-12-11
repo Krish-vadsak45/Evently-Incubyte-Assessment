@@ -1,4 +1,5 @@
-import { SortOrder as MongooseSortOrder } from 'mongoose';
+import { ClientSession, SortOrder as MongooseSortOrder } from 'mongoose';
+import { TransactionSession } from '../config/transaction.js';
 import { ConflictError } from '../errors/AppError.js';
 import { Event, EventCategory, EventDocument } from '../models/Event.js';
 import { fromPaise } from '../utils/money.js';
@@ -54,7 +55,7 @@ export interface EventQueryOptions {
 
 export interface IEventRepository {
   create(input: CreateEventPersistenceInput): Promise<EventRecord>;
-  findById(id: string): Promise<EventRecord | null>;
+  findById(id: string, session?: TransactionSession): Promise<EventRecord | null>;
   findByEventCode(eventCode: string): Promise<EventRecord | null>;
   findMany(
     filter: EventQueryFilter,
@@ -62,6 +63,12 @@ export interface IEventRepository {
   ): Promise<{ items: EventRecord[]; totalItems: number }>;
   updateById(id: string, input: UpdateEventPersistenceInput): Promise<EventRecord | null>;
   deleteById(id: string): Promise<boolean>;
+  reserveSeats(
+    eventId: string,
+    tickets: number,
+    minDateTimeExclusive: Date,
+    session?: TransactionSession,
+  ): Promise<EventRecord | null>;
 }
 
 const SORT_FIELD_MAP: Record<EventSortField, string> = {
@@ -157,8 +164,12 @@ export class MongooseEventRepository implements IEventRepository {
     }
   }
 
-  async findById(id: string): Promise<EventRecord | null> {
-    const doc = await Event.findById(id);
+  async findById(id: string, session?: TransactionSession): Promise<EventRecord | null> {
+    const query = Event.findById(id);
+    if (session) {
+      query.session(session as ClientSession);
+    }
+    const doc = await query;
     return doc ? toEventRecord(doc) : null;
   }
 
@@ -209,5 +220,31 @@ export class MongooseEventRepository implements IEventRepository {
   async deleteById(id: string): Promise<boolean> {
     const deleted = await Event.findByIdAndDelete(id);
     return deleted !== null;
+  }
+
+  async reserveSeats(
+    eventId: string,
+    tickets: number,
+    minDateTimeExclusive: Date,
+    session?: TransactionSession,
+  ): Promise<EventRecord | null> {
+    if (!Number.isInteger(tickets) || tickets < 1) {
+      return null;
+    }
+
+    const updated = await Event.findOneAndUpdate(
+      {
+        _id: eventId,
+        dateTime: { $gt: minDateTimeExclusive },
+        seatsAvailable: { $gte: tickets },
+      },
+      { $inc: { seatsAvailable: -tickets } },
+      {
+        returnDocument: 'after',
+        ...(session ? { session: session as ClientSession } : {}),
+      },
+    );
+
+    return updated ? toEventRecord(updated) : null;
   }
 }

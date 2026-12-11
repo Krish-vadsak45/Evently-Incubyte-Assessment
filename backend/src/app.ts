@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { Express } from 'express';
 import helmet from 'helmet';
 import { EnvConfig } from './config/env.js';
+import { ForbiddenError } from './errors/AppError.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createBookingRouter, createEventBookingRouter } from './routes/booking.routes.js';
@@ -27,7 +28,7 @@ export function createApp(env: EnvConfig): Express {
           callback(null, true);
           return;
         }
-        callback(new Error('Origin not allowed by CORS'));
+        callback(new ForbiddenError('Origin not allowed by CORS'));
       },
       methods: ['GET', 'POST', 'PUT', 'DELETE'],
       allowedHeaders: ['Content-Type', 'Authorization'],

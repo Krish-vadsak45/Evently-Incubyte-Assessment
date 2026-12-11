@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { EnvConfig } from './config/env.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createBookingRouter, createEventBookingRouter } from './routes/booking.routes.js';
 import { createEventRouter } from './routes/event.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 
@@ -36,7 +37,9 @@ export function createApp(env: EnvConfig): Express {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', createAuthRouter(env));
+  app.use('/api/events', createEventBookingRouter(env));
   app.use('/api/events', createEventRouter(env));
+  app.use('/api/bookings', createBookingRouter(env));
 
   app.use((_req, res) => {
     res.status(404).json({

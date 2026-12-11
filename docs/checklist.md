@@ -22,7 +22,7 @@
 - [x] TDD: Admin event CRUD, unique `eventCode`, upcoming listing + pagination/sort, search/filter, safe deletion policy.
 
 ## Phase 4 — Booking Engine & Concurrency
-- [ ] TDD: Atomic transactional booking, paise price snapshots, past-event & quantity validation, `GET /api/bookings/me`, concurrent booking race tests.
+- [x] TDD: Atomic transactional booking, paise price snapshots, past-event & quantity validation, `GET /api/bookings/me`, concurrent booking race tests.
 
 ## Phase 5 — Cancellation & Seat Management
 - [ ] TDD: Ownership & pre-start cancellation rules, exact-once seat restoration, concurrent cancellation tests, admin `add-seats`.

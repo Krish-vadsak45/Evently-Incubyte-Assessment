@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { z } from 'zod';
 import { BOOKING_STATUSES, BookingStatus } from '../models/Booking.js';
 
@@ -6,6 +7,10 @@ export const BOOKING_SORT_ORDERS = ['asc', 'desc'] as const;
 
 export type BookingSortField = (typeof BOOKING_SORT_FIELDS)[number];
 export type BookingSortOrder = (typeof BOOKING_SORT_ORDERS)[number];
+
+export const bookingIdParamSchema = z.object({
+  id: z.string().trim().refine((val) => Types.ObjectId.isValid(val), 'Invalid booking ID format'),
+});
 
 export const bookTicketsSchema = z.object({
   tickets: z
@@ -41,5 +46,6 @@ export const listMyBookingsQuerySchema = z.object({
   status: optionalBookingStatusSchema,
 });
 
+export type BookingIdParam = z.infer<typeof bookingIdParamSchema>;
 export type BookTicketsInput = z.infer<typeof bookTicketsSchema>;
 export type ListMyBookingsQuery = z.infer<typeof listMyBookingsQuerySchema>;

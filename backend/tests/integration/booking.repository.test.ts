@@ -1,5 +1,5 @@
-import { Types } from 'mongoose';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import mongoose, { Types } from 'mongoose';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectDatabase, disconnectDatabase } from '../../src/config/database.js';
 import { MongooseTransactionRunner } from '../../src/config/transaction.js';
 import { Booking } from '../../src/models/Booking.js';
@@ -216,5 +216,191 @@ describe('Booking & Event Repository Integration (MongoMemoryReplSet)', () => {
     expect(userAConfirmed.totalItems).toBe(1);
     expect(userAConfirmed.items[0]?.totalPrice).toBe(2501);
     expect(userAConfirmed.items[0]?.userId).toBe(userA._id.toString());
+  });
+
+  it('atomically cancels confirmed bookings only for matching owner and rejects already-cancelled or wrong user', async () => {
+    const owner = await User.create({
+      name: 'Owner User',
+      email: 'owner@example.com',
+      passwordHash: '$2b$04$hashOwner',
+    });
+    const otherUser = await User.create({
+      name: 'Other User',
+      email: 'other@example.com',
+      passwordHash: '$2b$04$hashOther',
+    });
+    const event = await Event.create({
+      eventCode: 'EVT-CANCEL-REPO',
+      name: 'Cancellable Concert',
+      description: 'Event for cancellation repository tests.',
+      venue: 'Music Hall',
+      category: 'concert',
+      dateTime: futureDate,
+      ticketPricePaise: 100000,
+      seatsAvailable: 10,
+    });
+
+    const booking = await bookingRepo.createBooking({
+      userId: owner._id.toString(),
+      eventId: event._id.toString(),
+      tickets: 3,
+      ticketPriceAtBookingPaise: 100000,
+      totalPricePaise: 300000,
+      bookingDate: now,
+      status: 'confirmed',
+    });
+
+    const fetched = await bookingRepo.findById(booking.id);
+    expect(fetched?.id).toBe(booking.id);
+    expect(await bookingRepo.findById(new Types.ObjectId().toString())).toBeNull();
+
+    // Different user cannot cancel
+    const wrongOwner = await bookingRepo.cancelConfirmedBooking(
+      booking.id,
+      otherUser._id.toString(),
+      now,
+    );
+    expect(wrongOwner).toBeNull();
+
+    // Matching owner transitions confirmed -> cancelled
+    const cancelTime = new Date('2027-02-01T12:00:00.000Z');
+    const cancelled = await bookingRepo.cancelConfirmedBooking(
+      booking.id,
+      owner._id.toString(),
+      cancelTime,
+    );
+    expect(cancelled).not.toBeNull();
+    expect(cancelled?.status).toBe('cancelled');
+    expect(cancelled?.cancelledAt).toEqual(cancelTime);
+
+    // Already-cancelled booking cannot be cancelled again
+    const secondCancel = await bookingRepo.cancelConfirmedBooking(
+      booking.id,
+      owner._id.toString(),
+      new Date('2027-02-02T12:00:00.000Z'),
+    );
+    expect(secondCancel).toBeNull();
+
+    const persisted = await Booking.findById(booking.id);
+    expect(persisted?.cancelledAt).toEqual(cancelTime);
+  });
+
+  it('atomically restores seats only for events with dateTime strictly after minDateTimeExclusive', async () => {
+    const exactBoundaryDate = new Date('2027-05-01T10:00:00.000Z');
+    const futureEvent = await Event.create({
+      eventCode: 'EVT-RESTORE-OK',
+      name: 'Future Show',
+      description: 'Event eligible for seat restoration.',
+      venue: 'Main Arena',
+      category: 'concert',
+      dateTime: futureDate,
+      ticketPricePaise: 100000,
+      seatsAvailable: 12,
+    });
+    const boundaryEvent = await Event.create({
+      eventCode: 'EVT-RESTORE-EQ',
+      name: 'Boundary Show',
+      description: 'Event starting exactly at minDateTimeExclusive.',
+      venue: 'Hall B',
+      category: 'theatre',
+      dateTime: exactBoundaryDate,
+      ticketPricePaise: 50000,
+      seatsAvailable: 5,
+    });
+    const pastEvent = await Event.create({
+      eventCode: 'EVT-RESTORE-PAST',
+      name: 'Started Show',
+      description: 'Event already started.',
+      venue: 'Hall C',
+      category: 'sports',
+      dateTime: pastDate,
+      ticketPricePaise: 50000,
+      seatsAvailable: 5,
+    });
+
+    const restored = await eventRepo.restoreSeats(futureEvent._id.toString(), 4, now);
+    expect(restored?.seatsAvailable).toBe(16);
+
+    // Equal timestamp rejected
+    expect(
+      await eventRepo.restoreSeats(boundaryEvent._id.toString(), 2, exactBoundaryDate),
+    ).toBeNull();
+
+    // Earlier timestamp rejected
+    expect(await eventRepo.restoreSeats(pastEvent._id.toString(), 2, now)).toBeNull();
+
+    // Missing event returns null
+    expect(await eventRepo.restoreSeats(new Types.ObjectId().toString(), 2, now)).toBeNull();
+
+    const boundaryDb = await Event.findById(boundaryEvent._id);
+    const pastDb = await Event.findById(pastEvent._id);
+    expect(boundaryDb?.seatsAvailable).toBe(5);
+    expect(pastDb?.seatsAvailable).toBe(5);
+  });
+
+  it('rolls back booking cancellation if seat restoration fails inside transaction and ends session', async () => {
+    const owner = await User.create({
+      name: 'Tx Owner',
+      email: 'txowner@example.com',
+      passwordHash: '$2b$04$hashTx',
+    });
+    const event = await Event.create({
+      eventCode: 'EVT-CANCEL-ROLLBACK',
+      name: 'Rollback Concert',
+      description: 'Verifies transaction rollback when seat restoration fails.',
+      venue: 'Main Auditorium',
+      category: 'concert',
+      dateTime: futureDate,
+      ticketPricePaise: 100000,
+      seatsAvailable: 8,
+    });
+    const booking = await bookingRepo.createBooking({
+      userId: owner._id.toString(),
+      eventId: event._id.toString(),
+      tickets: 2,
+      ticketPriceAtBookingPaise: 100000,
+      totalPricePaise: 200000,
+      bookingDate: now,
+      status: 'confirmed',
+    });
+
+    const originalStartSession = mongoose.startSession.bind(mongoose);
+    let endSpy: ReturnType<typeof vi.spyOn> | undefined;
+    vi.spyOn(mongoose, 'startSession').mockImplementationOnce(async () => {
+      const session = await originalStartSession();
+      endSpy = vi.spyOn(session, 'endSession');
+      return session;
+    });
+
+    await expect(
+      txRunner.runInTransaction(async (session) => {
+        const cancelled = await bookingRepo.cancelConfirmedBooking(
+          booking.id,
+          owner._id.toString(),
+          now,
+          session,
+        );
+        expect(cancelled?.status).toBe('cancelled');
+
+        // Simulate failure during event seat restoration after booking status update
+        const restored = await eventRepo.restoreSeats(
+          event._id.toString(),
+          cancelled!.tickets,
+          new Date('2028-01-01T00:00:00.000Z'),
+          session,
+        );
+        if (!restored) {
+          throw new Error('Seat restoration failed after event start');
+        }
+      }),
+    ).rejects.toThrow('Seat restoration failed after event start');
+
+    expect(endSpy).toHaveBeenCalledTimes(1);
+
+    const persistedBooking = await Booking.findById(booking.id);
+    const persistedEvent = await Event.findById(event._id);
+    expect(persistedBooking?.status).toBe('confirmed');
+    expect(persistedBooking?.cancelledAt).toBeNull();
+    expect(persistedEvent?.seatsAvailable).toBe(8);
   });
 });

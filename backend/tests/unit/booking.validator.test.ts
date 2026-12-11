@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bookingIdParamSchema,
   bookTicketsSchema,
   listMyBookingsQuerySchema,
 } from '../../src/validators/booking.validator.js';
 
 describe('Booking Zod Validators', () => {
+  describe('bookingIdParamSchema', () => {
+    it('accepts valid 24-hex MongoDB ObjectIds and rejects malformed IDs', () => {
+      expect(bookingIdParamSchema.parse({ id: ' 507f1f77bcf86cd799439011 ' })).toEqual({
+        id: '507f1f77bcf86cd799439011',
+      });
+      expect(() => bookingIdParamSchema.parse({ id: 'not-an-object-id' })).toThrow(/Invalid booking ID/i);
+      expect(() => bookingIdParamSchema.parse({ id: '12345' })).toThrow();
+      expect(() => bookingIdParamSchema.parse({ id: '' })).toThrow();
+    });
+  });
+
   describe('bookTicketsSchema', () => {
     it('accepts valid positive integer ticket quantities and strips untrusted client fields', () => {
       const parsed = bookTicketsSchema.parse({

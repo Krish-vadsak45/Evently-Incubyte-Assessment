@@ -1,5 +1,6 @@
 import mongoose, { HydratedDocument, Model, Schema } from 'mongoose';
 import { fromPaise } from '../utils/money.js';
+import { integerFieldValidator } from './schemaValidators.js';
 
 export const EVENT_CATEGORIES = [
   'concert',
@@ -26,11 +27,6 @@ export interface IEvent {
 }
 
 export type EventDocument = HydratedDocument<IEvent>;
-
-const integerValidator = {
-  validator: (value: number) => Number.isInteger(value),
-  message: '{PATH} must be an integer',
-};
 
 const eventSchema = new Schema<IEvent>(
   {
@@ -81,13 +77,13 @@ const eventSchema = new Schema<IEvent>(
       type: Number,
       required: [true, 'ticketPricePaise is required'],
       min: [0, 'ticketPricePaise must be non-negative'],
-      validate: integerValidator,
+      validate: integerFieldValidator,
     },
     seatsAvailable: {
       type: Number,
       required: [true, 'seatsAvailable is required'],
       min: [0, 'seatsAvailable must be non-negative'],
-      validate: integerValidator,
+      validate: integerFieldValidator,
     },
   },
   {

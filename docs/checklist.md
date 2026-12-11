@@ -19,7 +19,7 @@
 - [x] TDD: Password hashing, JWT sign/verify, registration, login, `authenticate`, `authorize('admin')`, admin seed CLI.
 
 ## Phase 3 — Event Management & Search
-- [ ] TDD: Admin event CRUD, unique `eventCode`, upcoming listing + pagination/sort, search/filter, safe deletion policy.
+- [x] TDD: Admin event CRUD, unique `eventCode`, upcoming listing + pagination/sort, search/filter, safe deletion policy.
 
 ## Phase 4 — Booking Engine & Concurrency
 - [ ] TDD: Atomic transactional booking, paise price snapshots, past-event & quantity validation, `GET /api/bookings/me`, concurrent booking race tests.

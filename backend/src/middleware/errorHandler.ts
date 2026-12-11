@@ -33,6 +33,17 @@ export function createErrorHandler(env: EnvConfig) {
       return;
     }
 
+    if (err instanceof mongoose.Error.CastError) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'BAD_REQUEST',
+          message: 'Invalid identifier format',
+        },
+      });
+      return;
+    }
+
     if (err instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,

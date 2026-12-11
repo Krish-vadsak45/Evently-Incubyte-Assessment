@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ITransactionRunner, TransactionSession } from '../../src/config/transaction.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../../src/errors/AppError.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/errors/AppError.js';
 import {
   BookingRecord,
   BookingWithEventRecord,
@@ -213,6 +218,190 @@ describe('BookingService (Unit)', () => {
         hasNextPage: true,
         hasPrevPage: true,
       });
+    });
+  });
+
+  describe('cancelBooking', () => {
+    const ownerId = '507f1f77bcf86cd799439033';
+    const otherUserId = '507f1f77bcf86cd799439099';
+    const bookingId = '507f1f77bcf86cd799439022';
+    const eventId = '507f1f77bcf86cd799439011';
+
+    it('cancels confirmed booking, sets cancelledAt, and restores exact tickets using same session', async () => {
+      const { eventRepo, bookingRepo, txRunner, service } = createMocks();
+      const cancelledRecord = makeBookingRecord({
+        tickets: 4,
+        status: 'cancelled',
+        cancelledAt: fixedNow,
+      });
+      const restoredEvent = makeEventRecord({ seatsAvailable: 14 });
+
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(cancelledRecord);
+      vi.mocked(eventRepo.restoreSeats).mockResolvedValue(restoredEvent);
+
+      const result = await service.cancelBooking(bookingId, ownerId);
+
+      expect(txRunner.runInTransaction).toHaveBeenCalledTimes(1);
+      expect(bookingRepo.cancelConfirmedBooking).toHaveBeenCalledWith(
+        bookingId,
+        ownerId,
+        fixedNow,
+        fakeSession,
+      );
+      expect(eventRepo.restoreSeats).toHaveBeenCalledWith(
+        cancelledRecord.eventId,
+        4,
+        fixedNow,
+        fakeSession,
+      );
+      expect(result.booking.status).toBe('cancelled');
+      expect(result.booking.cancelledAt).toEqual(fixedNow);
+      expect(result.event.seatsAvailable).toBe(14);
+    });
+
+    it('throws NotFoundError (404) when booking does not exist', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(null);
+      vi.mocked(bookingRepo.findById).mockResolvedValue(null);
+
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(NotFoundError);
+      expect(bookingRepo.findById).toHaveBeenCalledWith(bookingId, fakeSession);
+      expect(eventRepo.restoreSeats).not.toHaveBeenCalled();
+    });
+
+    it('throws ForbiddenError (403) when booking belongs to a different user', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(null);
+      vi.mocked(bookingRepo.findById).mockResolvedValue(
+        makeBookingRecord({ userId: otherUserId, status: 'confirmed' }),
+      );
+
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+      expect(eventRepo.restoreSeats).not.toHaveBeenCalled();
+    });
+
+    it('throws ConflictError (409) when booking is already cancelled or lost concurrent transition', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(null);
+      vi.mocked(bookingRepo.findById).mockResolvedValue(
+        makeBookingRecord({ userId: ownerId, status: 'cancelled', cancelledAt: fixedNow }),
+      );
+
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(ConflictError);
+      expect(eventRepo.restoreSeats).not.toHaveBeenCalled();
+    });
+
+    it('throws BadRequestError (400) when event has already started or reached start boundary', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      const cancelledRecord = makeBookingRecord({ status: 'cancelled', cancelledAt: fixedNow });
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(cancelledRecord);
+      vi.mocked(eventRepo.restoreSeats).mockResolvedValue(null);
+
+      // Past event
+      vi.mocked(eventRepo.findById).mockResolvedValueOnce(
+        makeEventRecord({ id: eventId, dateTime: pastDate }),
+      );
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(
+        BadRequestError,
+      );
+      expect(eventRepo.findById).toHaveBeenCalledWith(eventId, fakeSession);
+
+      // Exact start-time boundary (event.dateTime === now)
+      vi.mocked(eventRepo.findById).mockResolvedValueOnce(
+        makeEventRecord({ id: eventId, dateTime: fixedNow }),
+      );
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(
+        BadRequestError,
+      );
+    });
+
+    it('throws NotFoundError (404) when associated event is missing during seat restoration', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(
+        makeBookingRecord({ status: 'cancelled', cancelledAt: fixedNow }),
+      );
+      vi.mocked(eventRepo.restoreSeats).mockResolvedValue(null);
+      vi.mocked(eventRepo.findById).mockResolvedValue(null);
+
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toBeInstanceOf(NotFoundError);
+    });
+
+    it('propagates restoration failure and unexpected DB errors so transaction rolls back', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockResolvedValue(
+        makeBookingRecord({ status: 'cancelled', cancelledAt: fixedNow }),
+      );
+      vi.mocked(eventRepo.restoreSeats).mockRejectedValue(new Error('Seat restore DB error'));
+
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toThrow(
+        'Seat restore DB error',
+      );
+
+      vi.mocked(bookingRepo.cancelConfirmedBooking).mockRejectedValue(
+        new Error('Unexpected connection drop'),
+      );
+      await expect(service.cancelBooking(bookingId, ownerId)).rejects.toThrow(
+        'Unexpected connection drop',
+      );
+    });
+
+    it('refreshes cancellation timestamp when the transaction callback is retried', async () => {
+      const retryTime1 = new Date('2027-01-10T10:00:00.000Z');
+      const retryTime2 = new Date('2027-01-10T10:00:01.000Z');
+      const nowProvider = vi
+        .fn<() => Date>()
+        .mockReturnValueOnce(retryTime1)
+        .mockReturnValueOnce(retryTime2);
+
+      const { eventRepo, bookingRepo } = createMocks();
+      let attempts = 0;
+      const retryingTxRunner: ITransactionRunner = {
+        runInTransaction: vi.fn(async (work) => {
+          attempts += 1;
+          try {
+            return await work(fakeSession);
+          } catch {
+            attempts += 1;
+            return work(fakeSession);
+          }
+        }),
+      };
+
+      vi.mocked(bookingRepo.cancelConfirmedBooking)
+        .mockRejectedValueOnce(new Error('TransientWriteConflict'))
+        .mockResolvedValueOnce(
+          makeBookingRecord({ tickets: 2, status: 'cancelled', cancelledAt: retryTime2 }),
+        );
+      vi.mocked(eventRepo.restoreSeats).mockResolvedValue(makeEventRecord({ seatsAvailable: 12 }));
+
+      const retryingService = new BookingService(
+        eventRepo,
+        bookingRepo,
+        retryingTxRunner,
+        nowProvider,
+      );
+
+      const result = await retryingService.cancelBooking(bookingId, ownerId);
+
+      expect(attempts).toBe(2);
+      expect(bookingRepo.cancelConfirmedBooking).toHaveBeenNthCalledWith(
+        1,
+        bookingId,
+        ownerId,
+        retryTime1,
+        fakeSession,
+      );
+      expect(bookingRepo.cancelConfirmedBooking).toHaveBeenNthCalledWith(
+        2,
+        bookingId,
+        ownerId,
+        retryTime2,
+        fakeSession,
+      );
+      expect(eventRepo.restoreSeats).toHaveBeenCalledWith(eventId, 2, retryTime2, fakeSession);
+      expect(result.booking.cancelledAt).toEqual(retryTime2);
     });
   });
 });

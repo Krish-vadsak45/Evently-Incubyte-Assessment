@@ -1,5 +1,10 @@
 import { ITransactionRunner } from '../config/transaction.js';
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../errors/AppError.js';
 import {
   BookingEventSummary,
   BookingRecord,
@@ -15,6 +20,8 @@ export interface BookTicketsResult {
   booking: BookingRecord;
   event: BookingEventSummary;
 }
+
+export type CancelBookingResult = BookTicketsResult;
 
 export interface PaginatedBookingsResult {
   bookings: BookingWithEventRecord[];
@@ -87,6 +94,52 @@ export class BookingService {
       return {
         booking,
         event: toBookingEventSummary(reservedEvent),
+      };
+    });
+  }
+
+  async cancelBooking(bookingId: string, userId: string): Promise<CancelBookingResult> {
+    return this.transactionRunner.runInTransaction(async (session) => {
+      const now = this.nowProvider();
+      const cancelledBooking = await this.bookingRepository.cancelConfirmedBooking(
+        bookingId,
+        userId,
+        now,
+        session,
+      );
+
+      if (!cancelledBooking) {
+        const existing = await this.bookingRepository.findById(bookingId, session);
+        if (!existing) {
+          throw new NotFoundError('Booking not found');
+        }
+        if (existing.userId !== userId) {
+          throw new ForbiddenError('You do not have permission to cancel this booking');
+        }
+        throw new ConflictError('Booking is already cancelled');
+      }
+
+      const restoredEvent = await this.eventRepository.restoreSeats(
+        cancelledBooking.eventId,
+        cancelledBooking.tickets,
+        now,
+        session,
+      );
+
+      if (!restoredEvent) {
+        const existingEvent = await this.eventRepository.findById(
+          cancelledBooking.eventId,
+          session,
+        );
+        if (!existingEvent) {
+          throw new NotFoundError('Event not found');
+        }
+        throw new BadRequestError('Cannot cancel booking after the event has started');
+      }
+
+      return {
+        booking: cancelledBooking,
+        event: toBookingEventSummary(restoredEvent),
       };
     });
   }

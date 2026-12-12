@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactNode } from 'react';
 import { BrowserRouter } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AuthProvider } from './contexts/AuthContext.tsx';
 import { AppRoutes } from './routes/AppRoutes.tsx';
 
@@ -26,7 +27,9 @@ export function App() {
   return (
     <BrowserRouter>
       <AppProviders>
-        <AppRoutes />
+        <ErrorBoundary>
+          <AppRoutes />
+        </ErrorBoundary>
       </AppProviders>
     </BrowserRouter>
   );

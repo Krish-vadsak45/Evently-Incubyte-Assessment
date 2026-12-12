@@ -127,7 +127,7 @@ async function startE2EServer(): Promise<void> {
           const updated = await Event.findByIdAndUpdate(
             eventId,
             { $set: { dateTime } },
-            { new: true },
+            { returnDocument: 'after' },
           );
           if (!updated) {
             res.writeHead(404, { 'Content-Type': 'application/json' });

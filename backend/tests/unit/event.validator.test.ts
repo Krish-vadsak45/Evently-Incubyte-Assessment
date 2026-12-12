@@ -53,6 +53,12 @@ describe('Event Zod Validators', () => {
       expect(() => createEventSchema.parse({ ...validEventBody, ticketPrice: -10 })).toThrow();
       expect(() => createEventSchema.parse({ ...validEventBody, seatsAvailable: 2.5 })).toThrow();
       expect(() => createEventSchema.parse({ ...validEventBody, seatsAvailable: -1 })).toThrow();
+      expect(() =>
+        createEventSchema.parse({ ...validEventBody, ticketPrice: 90071992547410 }),
+      ).toThrow();
+      expect(() =>
+        createEventSchema.parse({ ...validEventBody, seatsAvailable: Number.MAX_SAFE_INTEGER + 1 }),
+      ).toThrow();
     });
   });
 

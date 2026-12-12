@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseEnv } from '../../src/config/env.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getEnv, parseEnv, resetEnvCache } from '../../src/config/env.js';
 
 const VALID_JWT_SECRET = 'a-very-secure-random-jwt-secret-of-at-least-32-chars';
 
@@ -95,5 +95,58 @@ describe('Environment Configuration (parseEnv)', () => {
         BCRYPT_ROUNDS: '2',
       }),
     ).toThrow(/BCRYPT_ROUNDS/i);
+  });
+
+  it('throws when CLIENT_URL uses a non-HTTP/HTTPS protocol or resolves to an empty list', () => {
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'test',
+        JWT_SECRET: VALID_JWT_SECRET,
+        CLIENT_URL: 'ftp://evently.example.com',
+      }),
+    ).toThrow(/http or https/i);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'test',
+        JWT_SECRET: VALID_JWT_SECRET,
+        CLIENT_URL: ' , , ',
+      }),
+    ).toThrow(/at least one valid origin/i);
+  });
+});
+
+describe('Environment Configuration (getEnv & resetEnvCache)', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    resetEnvCache();
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+    resetEnvCache();
+  });
+
+  it('caches parsed configuration until resetEnvCache is called', () => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: 'test',
+      JWT_SECRET: VALID_JWT_SECRET,
+      PORT: '5100',
+    };
+
+    const first = getEnv();
+    expect(first.port).toBe(5100);
+
+    process.env.PORT = '5200';
+    const cached = getEnv();
+    expect(cached).toBe(first);
+    expect(cached.port).toBe(5100);
+
+    resetEnvCache();
+    const refreshed = getEnv();
+    expect(refreshed).not.toBe(first);
+    expect(refreshed.port).toBe(5200);
   });
 });

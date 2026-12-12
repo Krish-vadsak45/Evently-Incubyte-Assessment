@@ -17,7 +17,8 @@ export const bookTicketsSchema = z.object({
     .number({ error: 'tickets must be a number' })
     .finite('tickets must be a finite number')
     .int('tickets must be a whole integer')
-    .min(1, 'tickets must be at least 1'),
+    .min(1, 'tickets must be at least 1')
+    .refine(Number.isSafeInteger, 'tickets must be a safe integer'),
 });
 
 const optionalBookingStatusSchema = z.preprocess(

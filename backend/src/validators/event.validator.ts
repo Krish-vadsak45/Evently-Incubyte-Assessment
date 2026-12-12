@@ -109,8 +109,10 @@ export const createEventSchema = z.object({
   ticketPrice: inrPriceSchema,
   seatsAvailable: z
     .number({ error: 'seatsAvailable must be a number' })
+    .finite('seatsAvailable must be a finite number')
     .int('seatsAvailable must be a whole integer')
-    .min(0, 'seatsAvailable cannot be negative'),
+    .min(0, 'seatsAvailable cannot be negative')
+    .refine(Number.isSafeInteger, 'seatsAvailable must be a safe integer'),
 });
 
 export const updateEventSchema = createEventSchema

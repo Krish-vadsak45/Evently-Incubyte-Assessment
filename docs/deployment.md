@@ -71,8 +71,9 @@ SPA routing is already configured in [`frontend/vercel.json`](../frontend/vercel
 | Setting | Value |
 |---|---|
 | **Root Directory** | `frontend` |
+| **Include files outside Root Directory** | Enabled (default on new Vercel projects; required so Vercel sees root `package-lock.json`) |
 | **Framework Preset** | Vite |
-| **Install Command** | `npm ci` |
+| **Install Command** | Default / Automatic (do **not** override with bare `npm ci`, as `package-lock.json` is at repo root; if an explicit override is ever needed, use `cd .. && npm ci`) |
 | **Build Command** | `npm run build` |
 | **Output Directory** | `dist` |
 

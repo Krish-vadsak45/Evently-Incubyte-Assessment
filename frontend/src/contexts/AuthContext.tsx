@@ -1,4 +1,13 @@
-import { createContext, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { setUnauthorizedHandler } from '../api/client.ts';
 import { AuthResult, User } from '../types/auth.ts';
 import { isJwtExpired } from '../utils/jwt.ts';
@@ -87,13 +96,15 @@ function safeWriteStoredSession(session: StoredSession): void {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useContext(QueryClientContext);
   const [session, setSession] = useState<StoredSession | null>(() => safeReadStoredSession());
   const isLoading = false;
 
   const logout = useCallback(() => {
     safeClearStorage();
     setSession(null);
-  }, []);
+    queryClient?.clear();
+  }, [queryClient]);
 
   const loginSession = useCallback((authResult: AuthResult): boolean => {
     if (!isValidAuthResult(authResult)) {

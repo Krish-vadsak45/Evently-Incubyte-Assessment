@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -199,5 +200,51 @@ describe('AuthContext & useAuth (Unit)', () => {
 
     expect(screen.getByTestId('authenticated')).toHaveTextContent('false');
     expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
+  });
+
+  it('clears React Query cache on manual logout and 401 unauthorized, but not on initial hydration', async () => {
+    const user = userEvent.setup();
+    const token = createJwt(3600, 'user');
+    localStorage.setItem(
+      AUTH_STORAGE_KEY,
+      JSON.stringify({
+        token,
+        user: {
+          id: 'u-1',
+          name: 'User',
+          email: 'user@evently.test',
+          role: 'user',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      }),
+    );
+
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['bookings', 'me', 'u-1'], { bookings: ['cached'] });
+    const clearSpy = vi.spyOn(queryClient, 'clear');
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AuthConsumer />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(['bookings', 'me', 'u-1'])).toEqual({ bookings: ['cached'] });
+
+    await user.click(screen.getByRole('button', { name: 'Logout' }));
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(['bookings', 'me', 'u-1'])).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Login Admin' }));
+    queryClient.setQueryData(['bookings', 'me', 'admin-1'], { bookings: ['admin-cached'] });
+
+    act(() => {
+      triggerUnauthorizedHandler();
+    });
+    expect(clearSpy).toHaveBeenCalledTimes(2);
+    expect(queryClient.getQueryData(['bookings', 'me', 'admin-1'])).toBeUndefined();
   });
 });

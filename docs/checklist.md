@@ -37,7 +37,7 @@
 - [x] Landing, debounced event discovery with filters/sort/pagination, event details, booking flow, My Bookings & cancellation modal.
 
 ## Phase 9 — Admin Application
-- [ ] Admin dashboard, event create/edit forms, add-seats modal, safe delete confirmation.
+- [x] Admin dashboard, event create/edit forms, add-seats modal, safe delete confirmation.
 
 ## Phase 10 — Frontend Testing & Full CI
 - [ ] Vitest + React Testing Library suites; expand `.github/workflows/ci.yml` with frontend lint, typecheck, tests, and build.

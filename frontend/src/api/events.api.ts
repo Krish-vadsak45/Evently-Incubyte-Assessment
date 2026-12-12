@@ -1,9 +1,11 @@
 import {
+  CreateEventRequest,
   Event,
   EventListQuery,
   EventResponse,
   EventSearchQuery,
   PaginatedEventsResponse,
+  UpdateEventRequest,
 } from '../types/event.ts';
 import { apiClient, QueryParamValue } from './client.ts';
 
@@ -70,5 +72,74 @@ export function discoverEvents(
 
 export async function getEventById(id: string, signal?: AbortSignal): Promise<Event> {
   const res = await apiClient.get<EventResponse>(`/events/${encodeURIComponent(id)}`, { signal });
+  return res.event;
+}
+
+export function searchAdminEvents(
+  params: EventSearchQuery,
+  token: string,
+  signal?: AbortSignal,
+): Promise<PaginatedEventsResponse> {
+  const includePast = params.includePast ?? true;
+  const query: Record<string, QueryParamValue> = {
+    q: params.q?.trim() || undefined,
+    category: params.category,
+    minPrice: params.minPrice,
+    maxPrice: params.maxPrice,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    includePast: includePast ? 'true' : 'false',
+    page: params.page,
+    limit: params.limit,
+    sortBy: params.sortBy,
+    sortOrder: params.sortOrder,
+  };
+  return apiClient.get<PaginatedEventsResponse>('/events/search', {
+    query,
+    token,
+    signal,
+  });
+}
+
+export function deleteEvent(
+  eventId: string,
+  token: string,
+): Promise<{ deletedId: string }> {
+  return apiClient.delete<{ deletedId: string }>(`/events/${encodeURIComponent(eventId)}`, {
+    token,
+  });
+}
+
+export async function addSeats(
+  eventId: string,
+  seats: number,
+  token: string,
+): Promise<Event> {
+  const res = await apiClient.post<EventResponse>(
+    `/events/${encodeURIComponent(eventId)}/add-seats`,
+    { seats },
+    { token },
+  );
+  return res.event;
+}
+
+export async function createEvent(
+  input: CreateEventRequest,
+  token: string,
+): Promise<Event> {
+  const res = await apiClient.post<EventResponse>('/events', input, { token });
+  return res.event;
+}
+
+export async function updateEvent(
+  eventId: string,
+  input: UpdateEventRequest,
+  token: string,
+): Promise<Event> {
+  const res = await apiClient.put<EventResponse>(
+    `/events/${encodeURIComponent(eventId)}`,
+    input,
+    { token },
+  );
   return res.event;
 }

@@ -2,7 +2,9 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { LoadingState } from '../components/LoadingState.tsx';
 import { useAuth } from '../hooks/useAuth.ts';
 import { AppShell } from '../layouts/AppShell.tsx';
+import { AdminCreateEventPage } from '../pages/AdminCreateEventPage.tsx';
 import { AdminDashboardPage } from '../pages/AdminDashboardPage.tsx';
+import { AdminEditEventPage } from '../pages/AdminEditEventPage.tsx';
 import { EventDetailsPage } from '../pages/EventDetailsPage.tsx';
 import { EventsPage } from '../pages/EventsPage.tsx';
 import { LoginPage } from '../pages/LoginPage.tsx';
@@ -45,6 +47,8 @@ export function AppRoutes() {
 
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/admin/events/new" element={<AdminCreateEventPage />} />
+          <Route path="/admin/events/:id/edit" element={<AdminEditEventPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

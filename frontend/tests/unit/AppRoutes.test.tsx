@@ -121,4 +121,35 @@ describe('AppRoutes & Provider Composition (Unit)', () => {
     renderAt('/admin/events/evt-1/edit');
     expect(screen.getByRole('heading', { name: /edit event/i })).toBeInTheDocument();
   });
+
+  it('preserves safe protected destination with search params in GuestOnlyRoute and rejects unsafe redirects', () => {
+    seedSession('user');
+
+    const safeRedirect = render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/login', state: { from: { pathname: '/bookings', search: '?status=confirmed' } } },
+        ]}
+      >
+        <AppProviders>
+          <AppRoutes />
+        </AppProviders>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+    safeRedirect.unmount();
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/login', state: { from: { pathname: '//evil.attacker.com', search: '?x=1' } } },
+        ]}
+      >
+        <AppProviders>
+          <AppRoutes />
+        </AppProviders>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument();
+  });
 });

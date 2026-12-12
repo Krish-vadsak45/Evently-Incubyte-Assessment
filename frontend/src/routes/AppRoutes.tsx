@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { LoadingState } from '../components/LoadingState.tsx';
 import { useAuth } from '../hooks/useAuth.ts';
 import { AppShell } from '../layouts/AppShell.tsx';
@@ -14,15 +14,40 @@ import { RegisterPage } from '../pages/RegisterPage.tsx';
 import { AdminRoute } from './AdminRoute.tsx';
 import { ProtectedRoute } from './ProtectedRoute.tsx';
 
+export function resolveSafeRedirect(state: unknown): string {
+  if (typeof state !== 'object' || state === null || !('from' in state)) {
+    return '/events';
+  }
+  const from = (state as { from?: unknown }).from;
+  if (typeof from !== 'object' || from === null) {
+    return '/events';
+  }
+  const { pathname, search } = from as { pathname?: unknown; search?: unknown };
+  if (
+    typeof pathname !== 'string' ||
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname.includes('://') ||
+    pathname.includes('\\') ||
+    pathname === '/login' ||
+    pathname === '/register'
+  ) {
+    return '/events';
+  }
+  const safeSearch = typeof search === 'string' && search.startsWith('?') ? search : '';
+  return `${pathname}${safeSearch}`;
+}
+
 function GuestOnlyRoute() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return <LoadingState message="Checking session..." />;
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/events" replace />;
+    return <Navigate to={resolveSafeRedirect(location.state)} replace />;
   }
 
   return <Outlet />;

@@ -1,83 +1,139 @@
-# Evently — System Architecture & Free-Tier Deployment Design
+# Evently — System Architecture
 
 ## 1. Architectural Overview
 
-Evently is a full-stack Event Ticket Booking System built as an npm workspaces monorepo (`backend` and `frontend`) under strict Test-Driven Development (RED -> GREEN -> REFACTOR).
+Evently is a full-stack Event Ticket Booking System organized as an npm workspaces monorepo (`backend` and `frontend`, plus Playwright `e2e` tests at the root).
 
-### 1.1 Backend Layering (`backend/src/`)
+```mermaid
+flowchart LR
+  Browser["Browser (React 19 + Vite + Tailwind v4)"]
+  Router["React Router v7 & ErrorBoundary"]
+  Query["TanStack Query v5 + AuthContext"]
+  ApiClient["Typed Fetch apiClient"]
+  Express["Express 5 REST API"]
+  Middleware["Helmet, CORS (403), Auth Rate Limiter, Zod Validation, JWT Auth"]
+  Services["Domain Services (Auth, Event, Booking)"]
+  Repos["Mongoose Repositories & Atomic Updates"]
+  Mongo["MongoDB (Atlas M0 / MongoMemoryReplSet)"]
 
-- **`config/`**: Startup Zod environment parsing (`env.ts`) and Mongoose connection lifecycle (`database.ts`).
-- **`errors/`**: Operational HTTP error hierarchy (`AppError`, `BadRequestError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`).
-- **`validators/`**: Zod request validation schemas (`body`, `params`, `query`) preventing mass assignment and invalid IDs.
-- **`middleware/`**: Request validation, input sanitization against NoSQL operator injection, Bearer JWT authentication, role authorization, rate limiting, and centralized error handling.
-- **`routes/`**: Express routers binding middleware and controller handlers (including `GET /api/health`).
-- **`controllers/`**: Thin HTTP adapters delegating all business logic to services.
-- **`services/`**: Domain rules, monetary calculations, ownership/eligibility validation, and MongoDB ACID transaction orchestration.
-- **`repositories/`**: Isolated Mongoose queries and atomic conditional updates accepting optional `ClientSession`.
-- **`models/`**: Mongoose schemas (`User`, `Event`, `Booking`), normalization, validation, and indexes.
-- **`utils/`**: Integer paise monetary utilities (`money.ts`), hashing, and JWT helpers.
-- **`app.ts` & `server.ts`**: `createApp(env)` constructs Express without binding a port or connecting to MongoDB (enabling Supertest isolation), while `server.ts` connects to MongoDB and handles graceful `SIGINT`/`SIGTERM` shutdown.
-
-### 1.2 Frontend Architecture (`frontend/src/`)
-
-Planned React + TypeScript + Vite + Tailwind CSS SPA communicating with the backend via `VITE_API_BASE_URL`, using React Router, TanStack Query, and React Hook Form.
-
-- If `VITE_API_BASE_URL` is unset (e.g., isolated Vercel PR previews), the frontend must handle missing API configuration gracefully with a clear non-crashing UI notice rather than firing broken requests or connecting previews to production data.
+  Browser --> Router --> Query --> ApiClient
+  ApiClient -->|"HTTPS JSON + Bearer JWT"| Express
+  Express --> Middleware --> Services --> Repos --> Mongo
+```
 
 ---
 
-## 2. Database Design & INR Monetary Precision
+## 2. Backend Architecture (`backend/src/`)
 
-### 2.1 Collections & Relationships
+The Express 5 backend follows a strict layered architecture with dependency injection and zero business logic in HTTP handlers:
+
+- **`app.ts` & `server.ts`**:
+  - `createApp(env)` wires middleware and routes without opening a port or connecting to MongoDB, allowing isolated Supertest testing.
+  - `server.ts` connects to MongoDB, binds `env.port`, and attaches `createGracefulShutdownHandler` for `SIGINT`/`SIGTERM` with a single idempotent finalization path, a 10-second `unref()`ed bounded timeout, and `server.closeAllConnections?.()` on timeout.
+- **`config/`**:
+  - `env.ts`: Zod-validated startup environment configuration (`parseEnv`, `getEnv`, `resetEnvCache`).
+  - `database.ts`: Mongoose connection and disconnection lifecycle.
+  - `transaction.ts`: `ITransactionRunner` and `MongooseTransactionRunner` wrapping `mongoose.startSession()`, `session.withTransaction(...)`, and `session.endSession()` in a `finally` block.
+- **`errors/`**: Operational `AppError` hierarchy (`BadRequestError` 400, `UnauthorizedError` 401, `ForbiddenError` 403, `NotFoundError` 404, `ConflictError` 409).
+- **`validators/`**: Zod schemas for request bodies, params, and queries (`auth.validator.ts`, `event.validator.ts`, `booking.validator.ts`), rejecting unknown or out-of-range values before controller execution.
+- **`middleware/`**:
+  - `validateRequest.ts`: `validateBody`, `validateParams`, and `validateQuery`. Query and param results are attached to `req.validatedQuery` and `req.validatedParams` rather than mutating Express 5's read-only `req.query` / `req.params`.
+  - `auth.middleware.ts`: `createAuthenticateMiddleware` verifies `HS256` Bearer JWTs and re-queries MongoDB (`userRepository.findById`) to verify user existence and authoritative `role`; `authorize(...roles)` enforces role-based access (`403` on mismatch).
+  - `errorHandler.ts`: Maps `AppError`, Mongoose `E11000` (`409`), `CastError` (`400`), `ValidationError` (`400`), malformed JSON (`400`), and unexpected errors (`500` without leaking internal stack details) into a uniform JSON error envelope.
+  - Security middleware in `app.ts` / `auth.routes.ts`: `helmet()`, `cors()` rejecting disallowed origins with `ForbiddenError` (`403`), `express.json({ limit: '16kb' })`, and `express-rate-limit` (`15m / 30 req`, skipped in `NODE_ENV === 'test'`) on `/api/auth/register` and `/api/auth/login`.
+- **`routes/` & `controllers/`**: Thin HTTP adapters (`health.routes.ts`, `auth.routes.ts`, `event.routes.ts`, `booking.routes.ts`) delegating to domain services. `GET /api/events/search` gates `includePast=true` behind `authenticate` + `authorize('admin')`.
+- **`services/` & `repositories/`**:
+  - `AuthService`: Email normalization, `bcrypt` hashing, hardcoded `'user'` role on public registration, and `HS256` JWT issuance.
+  - `EventService`: Upcoming listing, escaped-regex search (`escapeRegex`), unique `eventCode` normalization, past-date update protection when confirmed bookings exist, deletion blocking whenever any booking history exists, and admin `addSeats` (supported for both upcoming and past events).
+  - `BookingService`: Transactional booking (`reserveSeats` -> `calculateBookingTotalPaise` -> `createBooking`) and transactional cancellation (`cancelConfirmedBooking` -> `restoreSeats`).
+
+---
+
+## 3. Database Design, Indexes & INR Monetary Precision
+
+### 3.1 Collections & Relationships
 
 ```text
 User (1) ────────< (N) Booking (N) >──────── (1) Event
        userId                    eventId
 ```
 
-- **`User`**: `name`, `email` (trimmed, lowercase, unique `{ email: 1 }`), `passwordHash` (`select: false` and stripped in `toJSON`), `role` (`'user' | 'admin'`, default `'user'`), `timestamps`.
-- **`Event`**: `eventCode` (trimmed, uppercase, unique `{ eventCode: 1 }`), `name`, `description`, `venue`, `category` (`'concert' | 'conference' | 'sports' | 'theatre' | 'workshop' | 'other'`), `dateTime` (UTC), `ticketPricePaise` (non-negative integer), `seatsAvailable` (non-negative integer), `timestamps`.
-- **`Booking`**: `userId` (`ref: 'User'`), `eventId` (`ref: 'Event'`), `tickets` (integer `>= 1`), `ticketPriceAtBookingPaise` (integer price snapshot), `totalPricePaise` (backend-computed integer), `bookingDate` (UTC), `status` (`'confirmed' | 'cancelled'`), `cancelledAt`, `timestamps`.
+- **`User`** ([User.ts](../backend/src/models/User.ts)): `name`, `email` (trimmed, lowercase), `passwordHash` (`select: false` and stripped in `toJSON`), `role` (`'user' | 'admin'`, default `'user'`), `timestamps`.
+- **`Event`** ([Event.ts](../backend/src/models/Event.ts)): `eventCode` (trimmed, uppercase), `name`, `description`, `venue`, `category` (`'concert' | 'conference' | 'sports' | 'theatre' | 'workshop' | 'other'`), `dateTime` (UTC), `ticketPricePaise` (non-negative safe integer), `seatsAvailable` (non-negative safe integer), `timestamps`.
+- **`Booking`** ([Booking.ts](../backend/src/models/Booking.ts)): `userId` (`ref: 'User'`), `eventId` (`ref: 'Event'`), `tickets` (positive safe integer), `ticketPriceAtBookingPaise` (immutable price snapshot), `totalPricePaise` (server-computed integer paise), `bookingDate` (UTC), `status` (`'confirmed' | 'cancelled'`), `cancelledAt` (`Date | null`), `timestamps`.
 
-### 2.2 INR Paise Representation
+### 3.2 Indexes
 
-All prices and totals are stored in MongoDB as **non-negative integer paise** (`1 INR = 100 paise`) and computed via integer arithmetic in `backend/src/utils/money.ts` (`toPaise`, `fromPaise`, `calculateBookingTotalPaise`). This eliminates IEEE-754 floating-point drift (for example, `19.99 * 3 = 59.97` rather than `59.970000000000006`). API JSON payloads accept and expose INR decimal values (`ticketPrice`, `ticketPriceAtBooking`, `totalPrice`).
+- **`User`**: `{ email: 1 }` (`unique: true`)
+- **`Event`**: `{ eventCode: 1 }` (`unique: true`), `{ dateTime: 1 }`, `{ category: 1, dateTime: 1 }`, `{ ticketPricePaise: 1, dateTime: 1 }`, `{ name: 1 }`, `{ venue: 1 }`
+- **`Booking`**: `{ userId: 1, bookingDate: -1 }`, `{ eventId: 1, status: 1 }` (the earlier `{ _id: 1, userId: 1, status: 1 }` index was removed because `_id` is already uniquely indexed)
 
-### 2.3 Search & Indexes
+### 3.3 INR Paise Representation
 
-- Event name and venue search uses ReDoS-safe escaped case-insensitive `$regex` to support partial substring matching (which `$text` word stemming alone cannot match).
-- Supporting `Event` indexes: `{ eventCode: 1 }` (unique), `{ dateTime: 1 }`, `{ category: 1, dateTime: 1 }`, `{ ticketPricePaise: 1, dateTime: 1 }`, `{ name: 1 }`, `{ venue: 1 }`.
-- Supporting `Booking` indexes: `{ userId: 1, bookingDate: -1 }`, `{ eventId: 1, status: 1 }`, `{ _id: 1, userId: 1, status: 1 }`.
-
----
-
-## 3. Transactions & Concurrency Strategy
-
-- **Production / Development**: MongoDB Atlas M0 provisions a 3-node replica set, enabling multi-document ACID transactions (`mongoose.startSession()` + `session.withTransaction(...)`).
-- **Automated Testing**: Database, transaction, integration, and concurrency tests run exclusively against `MongoMemoryReplSet` (1-node WiredTiger replica set via `mongodb-memory-server`), never against MongoDB Atlas.
-- **Booking & Cancellation Safety**: Atomic conditional updates (`seatsAvailable: { $gte: tickets }`, `status: 'confirmed'`) inside `session.withTransaction(...)` ensure concurrent requests cannot oversell seats or restore cancelled seats more than once.
+All prices and totals are stored in MongoDB as **non-negative integer paise** (`1 INR = 100 paise`) via `toPaise`, `fromPaise`, and `calculateBookingTotalPaise` in [money.ts](../backend/src/utils/money.ts). Safe-integer bounds (`Number.isSafeInteger`) are enforced both at Zod validation and inside `money.ts` so overflow produces `400 BAD_REQUEST` and aborts any active transaction cleanly.
 
 ---
 
-## 4. Free-Tier Hosting, Security & CI/CD
+## 4. Transactional Booking & Cancellation Flow
 
-### 4.1 Hosting Stack (100% Free Tier)
+```mermaid
+sequenceDiagram
+  actor User
+  participant Ctrl as BookingController
+  participant Svc as BookingService
+  participant Tx as MongooseTransactionRunner
+  participant EventRepo as EventRepository
+  participant BookingRepo as BookingRepository
 
-- **Frontend**: Vercel Hobby (deployed from `main`; PR previews disconnected from production data by leaving `VITE_API_BASE_URL` unset on Preview scope).
-- **Backend**: Render Free Web Service (Node.js 22, binds `process.env.PORT`, stateless with zero local disk persistence, `Auto-Deploy: After CI Checks Pass` enabled in Render settings).
-- **Database**: MongoDB Atlas M0 Free Tier (512 MB limit, logical separation using distinct database names `evently_dev` vs `evently_prod` in the Atlas-generated `mongodb+srv://` URI, driver default authentication without hardcoded mechanisms, least-privilege DB user).
-- **Health Endpoint (`GET /api/health`)**: Lightweight readiness check verifying Express and Mongoose connection state (`200 ok` when connected, `503 degraded` when disconnected) without exposing secrets or internal configuration.
+  User->>Ctrl: POST /api/events/:id/book { tickets }
+  Ctrl->>Svc: bookTickets(req.user.id, eventId, tickets)
+  Svc->>Tx: runInTransaction(session)
+  Tx->>EventRepo: reserveSeats(eventId, tickets, now, session)
+  alt Event missing / past / insufficient seats
+    EventRepo-->>Tx: null
+    Tx->>EventRepo: findById(eventId, session)
+    Tx-->>Ctrl: Throw 404 / 400 / 409 (transaction aborted)
+  else Seats decremented atomically
+    EventRepo-->>Tx: updated EventRecord
+    Tx->>Tx: calculateBookingTotalPaise(ticketPricePaise, tickets)
+    Tx->>BookingRepo: createBooking(snapshot + totalPricePaise, session)
+    BookingRepo-->>Tx: BookingRecord
+    Tx-->>Ctrl: Commit & return 201 { booking, event }
+  end
+```
 
-### 4.2 Documented Free-Tier Limitations
+- **Cancellation**: Inside one transaction, `cancelConfirmedBooking` atomically matches `{ _id, userId, status: 'confirmed' }` and sets `status: 'cancelled'` + `cancelledAt`, then `restoreSeats` atomically increments `seatsAvailable` only if `dateTime > now`. Any failure aborts the transaction so neither booking state nor seat count can drift.
+- **Automated Tests**: All transaction, repository, route, and concurrency tests execute against `MongoMemoryReplSet` (1-node WiredTiger replica set via `mongodb-memory-server`), never against production or personal MongoDB Atlas clusters.
 
-- **Render Free**: Services spin down after ~15 minutes of inactivity, causing a 30–60 second cold start on the next request, and share a 750-hour monthly free quota. No keep-alive ping workarounds are used, and zero-downtime or production-grade availability is **not** claimed. Because Render Free uses dynamic outbound IPs, Atlas Network Access must permit Render traffic (documented alongside least-privilege DB credentials).
-- **Vercel Hobby**: Does not include Pro/Enterprise Deployment Checks inside Vercel; gating relies on GitHub Branch Protection requiring `.github/workflows/ci.yml` to pass before merging PRs into `main`.
-- **MongoDB Atlas M0**: 512 MB storage and ~100 ops/sec soft throughput limit; automated tests remain isolated on `MongoMemoryReplSet`.
+---
 
-### 4.3 Solo-Developer Git & CI Workflow
+## 5. Frontend Architecture (`frontend/src/`)
 
-1. Create a feature branch (`feature/*`) from `main`.
-2. Implement using RED -> GREEN -> REFACTOR TDD and run local checks.
-3. Push the branch and open a Pull Request into `main` (no second reviewer approval required).
-4. GitHub Actions (`.github/workflows/ci.yml`) runs `npm ci`, lint, typecheck, unit tests, integration/concurrency tests, and production builds.
-5. Merge into `main` once CI passes; Vercel Hobby and Render Free deploy from `main`.
+- **Stack**: React 19, TypeScript (strict), Vite, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v7, TanStack Query v5.
+- **Providers & Routing** ([App.tsx](../frontend/src/App.tsx), [AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx)):
+  - `BrowserRouter` -> `QueryClientProvider` (`staleTime: 30_000`, `retry: 1`, `refetchOnWindowFocus: false`) -> `AuthProvider` -> `ErrorBoundary` -> `AppRoutes`.
+  - Route guards: `ProtectedRoute` (`/bookings`), `AdminRoute` (`/admin`, `/admin/events/new`, `/admin/events/:id/edit`), and `GuestOnlyRoute` (`/login`, `/register` with `resolveSafeRedirect` to preserve safe post-login destinations).
+- **Authentication & API Client**:
+  - [AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx) persists `{ token, user }` in `localStorage` (`evently_auth`), validates client-side JWT expiry (`isJwtExpired`) on hydration, and clears both `localStorage` and `queryClient` cache on `logout()` or `401` responses from authenticated endpoints.
+  - [client.ts](../frontend/src/api/client.ts) wraps `fetch`, parses `{ success, data }` / `{ success: false, error }`, throws `ApiConfigurationError` gracefully if `VITE_API_BASE_URL` is missing/invalid, and triggers the registered `401` handler before body parsing for authenticated non-credential requests.
+- **Data Fetching & Forms**:
+  - Query key factories and mutation invalidations live in [useEvents.ts](../frontend/src/hooks/useEvents.ts), [useBookings.ts](../frontend/src/hooks/useBookings.ts), and [useAdminEvents.ts](../frontend/src/hooks/useAdminEvents.ts).
+  - Forms (`LoginPage`, `RegisterPage`, `BookingForm`, `EventForm`, `AddSeatsModal`) use native controlled React state and client-side validation paired with backend Zod error mapping (`ApiError.details`), without React Hook Form.
+- **UI Organization**: Shared primitives (`Button`, `Input`, `Card`, `Badge`, `ConfirmModal`, `ErrorBoundary`, `ErrorState`, `EmptyState`, `LoadingState`, `Pagination`, `PageContainer`) live in `components/`, domain UI in `features/{events,bookings,admin}/`, layout shell in `layouts/AppShell.tsx`, and route views in `pages/`.
+
+---
+
+## 6. CI/CD & Free-Tier Hosting Architecture
+
+### 6.1 GitHub Actions CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml))
+
+Runs on `push` and `pull_request` targeting `main` with two sequential jobs:
+
+1. **`ci` (`Build, Lint, Typecheck & Test`)**: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit --workspace=backend`, `npm run test:integration --workspace=backend` (`MongoMemoryReplSet`), `npm run test --workspace=frontend`, and `npm run build`.
+2. **`e2e` (`End-to-End Browser Tests (Playwright)`, `needs: ci`)**: `npm ci`, `npx playwright install --with-deps chromium`, `npm run test:e2e`, and uploads `playwright-report/` and `test-results/` artifacts on failure.
+
+### 6.2 Free-Tier Hosting Stack
+
+- **Frontend**: Vercel Hobby (`frontend/vercel.json` SPA rewrite; `VITE_API_BASE_URL` intentionally unset on isolated PR previews).
+- **Backend**: Render Free Web Service (Node 22, binds `process.env.PORT`, `TRUST_PROXY=true`, stateless, auto-deploys after CI checks pass). Free instances spin down after inactivity (~15 minutes), causing a 30–60s cold start on the next request; zero-downtime availability is not claimed.
+- **Database**: MongoDB Atlas M0 Free Tier (512 MB limit, replica set enabling ACID transactions, least-privilege DB user, logical DB separation).

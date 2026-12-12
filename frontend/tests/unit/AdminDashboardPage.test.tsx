@@ -141,6 +141,14 @@ describe('AdminDashboardPage (Unit)', () => {
     expect(screen.getAllByText('Upcoming').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Sold out').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Past').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /create event/i })).toHaveAttribute(
+      'href',
+      '/admin/events/new',
+    );
+    expect(screen.getAllByRole('link', { name: /edit/i })[0]).toHaveAttribute(
+      'href',
+      '/admin/events/evt-up/edit',
+    );
   });
 
   it('does not show unreliable derived Past metric when a metric query fails', async () => {

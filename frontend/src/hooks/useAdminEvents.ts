@@ -1,11 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addSeats,
+  createEvent,
   deleteEvent,
   getEvents,
   searchAdminEvents,
+  updateEvent,
 } from '../api/events.api.ts';
-import { EventSearchQuery } from '../types/event.ts';
+import {
+  CreateEventRequest,
+  EventSearchQuery,
+  UpdateEventRequest,
+} from '../types/event.ts';
 import { useAuth } from './useAuth.ts';
 import { eventKeys } from './useEvents.ts';
 
@@ -115,6 +121,46 @@ export function useAddSeatsMutation() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: eventKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) }),
+      ]);
+    },
+  });
+}
+
+export function useCreateEventMutation() {
+  const queryClient = useQueryClient();
+  const { token } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: CreateEventRequest) => {
+      if (!token) {
+        throw new Error('Admin authentication required');
+      }
+      return createEvent(input, token);
+    },
+    onSuccess: async (created) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: eventKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: eventKeys.detail(created.id) }),
+      ]);
+    },
+  });
+}
+
+export function useUpdateEventMutation(eventId: string) {
+  const queryClient = useQueryClient();
+  const { token } = useAuth();
+
+  return useMutation({
+    mutationFn: async (input: UpdateEventRequest) => {
+      if (!token) {
+        throw new Error('Admin authentication required');
+      }
+      return updateEvent(eventId, input, token);
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: eventKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: eventKeys.detail(eventId) }),
       ]);
     },
   });

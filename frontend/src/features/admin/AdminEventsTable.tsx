@@ -79,6 +79,12 @@ export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTa
                       >
                         View
                       </Link>
+                      <Link
+                        to={`/admin/events/${event.id}/edit`}
+                        className="rounded-md px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        Edit
+                      </Link>
                       <Button variant="outline" onClick={() => onAddSeats(event)}>
                         Add Seats
                       </Button>
@@ -126,6 +132,12 @@ export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTa
                   className="inline-flex items-center rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
                 >
                   View
+                </Link>
+                <Link
+                  to={`/admin/events/${event.id}/edit`}
+                  className="inline-flex items-center rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface"
+                >
+                  Edit
                 </Link>
                 <Button variant="outline" onClick={() => onAddSeats(event)}>
                   Add Seats

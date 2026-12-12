@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiClient } from '../../src/api/client.js';
 import {
   addSeats,
+  createEvent,
   deleteEvent,
   discoverEvents,
   getEventById,
   getEvents,
   searchAdminEvents,
   searchEvents,
+  updateEvent,
 } from '../../src/api/events.api.js';
 import { Event, PaginatedEventsResponse } from '../../src/types/event.js';
 
@@ -201,5 +203,65 @@ describe('events.api (Unit)', () => {
       status: 404,
       code: 'NOT_FOUND',
     });
+  });
+
+  it('createEvent calls POST /events with payload and Bearer token and unwraps event', async () => {
+    const created: Event = {
+      id: 'evt-new',
+      eventCode: 'EVT-NEW',
+      name: 'New Event',
+      description: 'New event description.',
+      venue: 'Delhi',
+      category: 'conference',
+      dateTime: '2028-01-01T10:00:00.000Z',
+      ticketPrice: 500,
+      ticketPricePaise: 50000,
+      seatsAvailable: 100,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({ event: created });
+
+    const input = {
+      eventCode: 'EVT-NEW',
+      name: 'New Event',
+      description: 'New event description.',
+      venue: 'Delhi',
+      category: 'conference' as const,
+      dateTime: '2028-01-01T10:00:00.000Z',
+      ticketPrice: 500,
+      seatsAvailable: 100,
+    };
+    const res = await createEvent(input, 'admin-jwt');
+
+    expect(res).toEqual(created);
+    expect(postSpy).toHaveBeenCalledWith('/events', input, { token: 'admin-jwt' });
+  });
+
+  it('updateEvent calls PUT /events/:id with partial payload and Bearer token', async () => {
+    const updated: Event = {
+      id: 'evt-1',
+      eventCode: 'EVT-1',
+      name: 'Updated Name',
+      description: 'Event description.',
+      venue: 'Delhi',
+      category: 'conference',
+      dateTime: '2028-01-01T10:00:00.000Z',
+      ticketPrice: 750,
+      ticketPricePaise: 75000,
+      seatsAvailable: 100,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    };
+    const putSpy = vi.spyOn(apiClient, 'put').mockResolvedValue({ event: updated });
+
+    const res = await updateEvent('evt-1', { ticketPrice: 750 }, 'admin-jwt');
+
+    expect(res).toEqual(updated);
+    expect(putSpy).toHaveBeenCalledWith(
+      '/events/evt-1',
+      { ticketPrice: 750 },
+      { token: 'admin-jwt' },
+    );
   });
 });

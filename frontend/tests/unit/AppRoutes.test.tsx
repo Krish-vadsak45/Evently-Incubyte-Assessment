@@ -102,4 +102,23 @@ describe('AppRoutes & Provider Composition (Unit)', () => {
     renderAt('/some-nonexistent-route');
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
   });
+
+  it('guards /admin/events/new and /admin/events/:id/edit behind AdminRoute', () => {
+    const unauthNew = renderAt('/admin/events/new');
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    unauthNew.unmount();
+
+    seedSession('user');
+    const userEdit = renderAt('/admin/events/evt-1/edit');
+    expect(screen.getByRole('alert')).toHaveTextContent(/access denied/i);
+    userEdit.unmount();
+
+    seedSession('admin');
+    const adminNew = renderAt('/admin/events/new');
+    expect(screen.getByRole('heading', { name: /create event/i })).toBeInTheDocument();
+    adminNew.unmount();
+
+    renderAt('/admin/events/evt-1/edit');
+    expect(screen.getByRole('heading', { name: /edit event/i })).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client.ts';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
@@ -62,11 +62,13 @@ function getActionErrorMessage(error: unknown, fallback: string): string {
 
 export function AdminDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const routeFeedback = (location.state as { feedback?: string } | null)?.feedback ?? null;
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [addSeatsTarget, setAddSeatsTarget] = useState<Event | null>(null);
   const [addSeatsError, setAddSeatsError] = useState<string | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(routeFeedback);
 
   const urlQ = searchParams.get('q') ?? '';
   const rawCategory = searchParams.get('category') ?? '';
@@ -209,6 +211,15 @@ export function AdminDashboardPage() {
       description="Monitor event inventory, inspect past and upcoming schedules, and manage seat availability."
     >
       <div className="space-y-6">
+        <div className="flex justify-end">
+          <Link
+            to="/admin/events/new"
+            className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            Create Event
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card>
             <p className="text-xs font-medium uppercase tracking-wide text-ink/60">Total Events</p>

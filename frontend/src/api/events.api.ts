@@ -1,9 +1,11 @@
 import {
+  CreateEventRequest,
   Event,
   EventListQuery,
   EventResponse,
   EventSearchQuery,
   PaginatedEventsResponse,
+  UpdateEventRequest,
 } from '../types/event.ts';
 import { apiClient, QueryParamValue } from './client.ts';
 
@@ -116,6 +118,27 @@ export async function addSeats(
   const res = await apiClient.post<EventResponse>(
     `/events/${encodeURIComponent(eventId)}/add-seats`,
     { seats },
+    { token },
+  );
+  return res.event;
+}
+
+export async function createEvent(
+  input: CreateEventRequest,
+  token: string,
+): Promise<Event> {
+  const res = await apiClient.post<EventResponse>('/events', input, { token });
+  return res.event;
+}
+
+export async function updateEvent(
+  eventId: string,
+  input: UpdateEventRequest,
+  token: string,
+): Promise<Event> {
+  const res = await apiClient.put<EventResponse>(
+    `/events/${encodeURIComponent(eventId)}`,
+    input,
     { token },
   );
   return res.event;

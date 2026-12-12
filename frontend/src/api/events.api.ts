@@ -1,5 +1,7 @@
 import {
+  Event,
   EventListQuery,
+  EventResponse,
   EventSearchQuery,
   PaginatedEventsResponse,
 } from '../types/event.ts';
@@ -64,4 +66,9 @@ export function discoverEvents(
     },
     signal,
   );
+}
+
+export async function getEventById(id: string, signal?: AbortSignal): Promise<Event> {
+  const res = await apiClient.get<EventResponse>(`/events/${encodeURIComponent(id)}`, { signal });
+  return res.event;
 }

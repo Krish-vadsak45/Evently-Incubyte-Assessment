@@ -1,5 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getEvents, hasActiveDiscoveryFilters, searchEvents } from '../api/events.api.ts';
+import {
+  getEventById,
+  getEvents,
+  hasActiveDiscoveryFilters,
+  searchEvents,
+} from '../api/events.api.ts';
 import { EventSearchQuery } from '../types/event.ts';
 
 function normalizeEventQuery(params: EventSearchQuery): EventSearchQuery {
@@ -43,5 +48,15 @@ export function useEventsQuery(params: EventSearchQuery) {
             signal,
           ),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useEventQuery(eventId: string | undefined) {
+  const id = eventId?.trim() ?? '';
+
+  return useQuery({
+    queryKey: eventKeys.detail(id),
+    queryFn: ({ signal }) => getEventById(id, signal),
+    enabled: id.length > 0,
   });
 }

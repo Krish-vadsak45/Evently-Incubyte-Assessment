@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../src/api/client.js';
-import { discoverEvents, getEvents, searchEvents } from '../../src/api/events.api.js';
-import { PaginatedEventsResponse } from '../../src/types/event.js';
+import { discoverEvents, getEventById, getEvents, searchEvents } from '../../src/api/events.api.js';
+import { Event, PaginatedEventsResponse } from '../../src/types/event.js';
 
 describe('events.api (Unit)', () => {
   const sampleResponse: PaginatedEventsResponse = {
@@ -100,5 +100,29 @@ describe('events.api (Unit)', () => {
       },
       signal: undefined,
     });
+  });
+
+  it('getEventById calls GET /events/:id, forwards AbortSignal, and unwraps event', async () => {
+    const sampleEvent: Event = {
+      id: 'evt-42',
+      eventCode: 'EVT-42',
+      name: 'Workshop',
+      description: 'Hands-on session.',
+      venue: 'Chennai',
+      category: 'workshop',
+      dateTime: '2027-09-01T10:00:00.000Z',
+      ticketPrice: 300,
+      ticketPricePaise: 30000,
+      seatsAvailable: 12,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const getSpy = vi.spyOn(apiClient, 'get').mockResolvedValue({ event: sampleEvent });
+    const controller = new AbortController();
+
+    const result = await getEventById('evt-42', controller.signal);
+
+    expect(result).toEqual(sampleEvent);
+    expect(getSpy).toHaveBeenCalledWith('/events/evt-42', { signal: controller.signal });
   });
 });

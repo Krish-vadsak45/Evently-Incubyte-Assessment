@@ -40,7 +40,9 @@
 - [x] Admin dashboard, event create/edit forms, add-seats modal, safe delete confirmation.
 
 ## Phase 10 — Frontend Testing & Full CI
-- [ ] Vitest + React Testing Library suites; expand `.github/workflows/ci.yml` with frontend lint, typecheck, tests, and build.
+- [x] Vitest + React Testing Library suites; Playwright real-browser E2E workflows (`e2e/`), isolated MongoMemoryReplSet harness, and expanded `.github/workflows/ci.yml` with frontend tests and Chromium E2E job.
+  - Run locally: `npx playwright install chromium` (first time), then `npm run test:e2e`.
+  - E2E uses an isolated `MongoMemoryReplSet`, Express backend on `127.0.0.1:5051`, test-only control server on `127.0.0.1:5052`, and Vite frontend on `127.0.0.1:4173` (no Atlas/production secrets).
 
 ## Phase 11 — Quality & Security Verification
 - [ ] Full test suites, coverage report, lint, typecheck, builds, security & concurrency review.

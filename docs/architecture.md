@@ -58,9 +58,9 @@ User (1) ────────< (N) Booking (N) >──────── (1)
        userId                    eventId
 ```
 
-- **`User`** ([User.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/backend/src/models/User.ts)): `name`, `email` (trimmed, lowercase), `passwordHash` (`select: false` and stripped in `toJSON`), `role` (`'user' | 'admin'`, default `'user'`), `timestamps`.
-- **`Event`** ([Event.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/backend/src/models/Event.ts)): `eventCode` (trimmed, uppercase), `name`, `description`, `venue`, `category` (`'concert' | 'conference' | 'sports' | 'theatre' | 'workshop' | 'other'`), `dateTime` (UTC), `ticketPricePaise` (non-negative safe integer), `seatsAvailable` (non-negative safe integer), `timestamps`.
-- **`Booking`** ([Booking.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/backend/src/models/Booking.ts)): `userId` (`ref: 'User'`), `eventId` (`ref: 'Event'`), `tickets` (positive safe integer), `ticketPriceAtBookingPaise` (immutable price snapshot), `totalPricePaise` (server-computed integer paise), `bookingDate` (UTC), `status` (`'confirmed' | 'cancelled'`), `cancelledAt` (`Date | null`), `timestamps`.
+- **`User`** ([User.ts](../backend/src/models/User.ts)): `name`, `email` (trimmed, lowercase), `passwordHash` (`select: false` and stripped in `toJSON`), `role` (`'user' | 'admin'`, default `'user'`), `timestamps`.
+- **`Event`** ([Event.ts](../backend/src/models/Event.ts)): `eventCode` (trimmed, uppercase), `name`, `description`, `venue`, `category` (`'concert' | 'conference' | 'sports' | 'theatre' | 'workshop' | 'other'`), `dateTime` (UTC), `ticketPricePaise` (non-negative safe integer), `seatsAvailable` (non-negative safe integer), `timestamps`.
+- **`Booking`** ([Booking.ts](../backend/src/models/Booking.ts)): `userId` (`ref: 'User'`), `eventId` (`ref: 'Event'`), `tickets` (positive safe integer), `ticketPriceAtBookingPaise` (immutable price snapshot), `totalPricePaise` (server-computed integer paise), `bookingDate` (UTC), `status` (`'confirmed' | 'cancelled'`), `cancelledAt` (`Date | null`), `timestamps`.
 
 ### 3.2 Indexes
 
@@ -70,7 +70,7 @@ User (1) ────────< (N) Booking (N) >──────── (1)
 
 ### 3.3 INR Paise Representation
 
-All prices and totals are stored in MongoDB as **non-negative integer paise** (`1 INR = 100 paise`) via `toPaise`, `fromPaise`, and `calculateBookingTotalPaise` in [money.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/backend/src/utils/money.ts). Safe-integer bounds (`Number.isSafeInteger`) are enforced both at Zod validation and inside `money.ts` so overflow produces `400 BAD_REQUEST` and aborts any active transaction cleanly.
+All prices and totals are stored in MongoDB as **non-negative integer paise** (`1 INR = 100 paise`) via `toPaise`, `fromPaise`, and `calculateBookingTotalPaise` in [money.ts](../backend/src/utils/money.ts). Safe-integer bounds (`Number.isSafeInteger`) are enforced both at Zod validation and inside `money.ts` so overflow produces `400 BAD_REQUEST` and aborts any active transaction cleanly.
 
 ---
 
@@ -110,14 +110,14 @@ sequenceDiagram
 ## 5. Frontend Architecture (`frontend/src/`)
 
 - **Stack**: React 19, TypeScript (strict), Vite, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v7, TanStack Query v5.
-- **Providers & Routing** ([App.tsx](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/App.tsx), [AppRoutes.tsx](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/routes/AppRoutes.tsx)):
+- **Providers & Routing** ([App.tsx](../frontend/src/App.tsx), [AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx)):
   - `BrowserRouter` -> `QueryClientProvider` (`staleTime: 30_000`, `retry: 1`, `refetchOnWindowFocus: false`) -> `AuthProvider` -> `ErrorBoundary` -> `AppRoutes`.
   - Route guards: `ProtectedRoute` (`/bookings`), `AdminRoute` (`/admin`, `/admin/events/new`, `/admin/events/:id/edit`), and `GuestOnlyRoute` (`/login`, `/register` with `resolveSafeRedirect` to preserve safe post-login destinations).
 - **Authentication & API Client**:
-  - [AuthContext.tsx](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/contexts/AuthContext.tsx) persists `{ token, user }` in `localStorage` (`evently_auth`), validates client-side JWT expiry (`isJwtExpired`) on hydration, and clears both `localStorage` and `queryClient` cache on `logout()` or `401` responses from authenticated endpoints.
-  - [client.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/api/client.ts) wraps `fetch`, parses `{ success, data }` / `{ success: false, error }`, throws `ApiConfigurationError` gracefully if `VITE_API_BASE_URL` is missing/invalid, and triggers the registered `401` handler before body parsing for authenticated non-credential requests.
+  - [AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx) persists `{ token, user }` in `localStorage` (`evently_auth`), validates client-side JWT expiry (`isJwtExpired`) on hydration, and clears both `localStorage` and `queryClient` cache on `logout()` or `401` responses from authenticated endpoints.
+  - [client.ts](../frontend/src/api/client.ts) wraps `fetch`, parses `{ success, data }` / `{ success: false, error }`, throws `ApiConfigurationError` gracefully if `VITE_API_BASE_URL` is missing/invalid, and triggers the registered `401` handler before body parsing for authenticated non-credential requests.
 - **Data Fetching & Forms**:
-  - Query key factories and mutation invalidations live in [useEvents.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/hooks/useEvents.ts), [useBookings.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/hooks/useBookings.ts), and [useAdminEvents.ts](file:///d:/Full-stack/Evently_Incubyte_Assessment/frontend/src/hooks/useAdminEvents.ts).
+  - Query key factories and mutation invalidations live in [useEvents.ts](../frontend/src/hooks/useEvents.ts), [useBookings.ts](../frontend/src/hooks/useBookings.ts), and [useAdminEvents.ts](../frontend/src/hooks/useAdminEvents.ts).
   - Forms (`LoginPage`, `RegisterPage`, `BookingForm`, `EventForm`, `AddSeatsModal`) use native controlled React state and client-side validation paired with backend Zod error mapping (`ApiError.details`), without React Hook Form.
 - **UI Organization**: Shared primitives (`Button`, `Input`, `Card`, `Badge`, `ConfirmModal`, `ErrorBoundary`, `ErrorState`, `EmptyState`, `LoadingState`, `Pagination`, `PageContainer`) live in `components/`, domain UI in `features/{events,bookings,admin}/`, layout shell in `layouts/AppShell.tsx`, and route views in `pages/`.
 
@@ -125,7 +125,7 @@ sequenceDiagram
 
 ## 6. CI/CD & Free-Tier Hosting Architecture
 
-### 6.1 GitHub Actions CI ([.github/workflows/ci.yml](file:///d:/Full-stack/Evently_Incubyte_Assessment/.github/workflows/ci.yml))
+### 6.1 GitHub Actions CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml))
 
 Runs on `push` and `pull_request` targeting `main` with two sequential jobs:
 

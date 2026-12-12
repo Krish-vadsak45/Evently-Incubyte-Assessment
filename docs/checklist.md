@@ -52,4 +52,5 @@
 - [ ] Export final AI chat logs to `prompts/` and add optional UI screenshots to `screenshots/` before final submission.
 
 ## Phase 13 — Free-Tier Deployment & Final Verification
-- [ ] Deploy backend to Render Free, frontend to Vercel Hobby, verify MongoDB Atlas M0 connectivity, `/api/health`, and manual transaction booking/cancellation smoke test.
+- [x] Prepare `render.yaml` Blueprint and `docs/deployment.md`, deploy backend to Render Free (`https://evently-incubyte-assessment.onrender.com`), deploy frontend to Vercel Hobby (`https://evently-incubyte-assessment.vercel.app`), verify MongoDB Atlas M0 `/api/health`, CORS, SPA routing, and live frontend-to-backend integration.
+- [ ] Run final manual authenticated booking/cancellation smoke test on the deployed site (if not yet executed with your admin account).

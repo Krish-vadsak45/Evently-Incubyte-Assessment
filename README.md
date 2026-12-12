@@ -165,10 +165,24 @@ UI screenshots, when captured, are placed in [`screenshots/`](screenshots/).
 
 ---
 
+## Live Deployment (Free Tier)
+
+This is an educational/portfolio deployment on free-tier infrastructure (see [Deployment Guide](docs/deployment.md) for setup details):
+
+- **Frontend (Vercel Hobby)**: https://evently-incubyte-assessment.vercel.app
+- **Backend API (Render Free)**: https://evently-incubyte-assessment.onrender.com (`GET /api/health`)
+- **Database**: MongoDB Atlas Free (M0 3-node replica set)
+
+### Free-Tier Limitations
+- **Render Free**: Spins down after 15 minutes of inactivity (~1 minute cold start on the next request); not recommended by Render for production applications.
+- **MongoDB Atlas Free (M0)**: 0.5 GB storage, 500 concurrent connections, 100 ops/sec, and automatic pause after 30 days without connections.
+- **Vercel Hobby**: Restricted to personal/non-commercial use.
+
+---
+
 ## Project Status
 
-- **Phases 0–12**: Backend API, transactional booking/cancellation, frontend user & admin apps, unit/integration/E2E suites, security/quality hardening, and documentation are implemented and verified locally and in CI.
-- **Phase 13**: Free-tier deployment (Render Free + Vercel Hobby + MongoDB Atlas M0) is scheduled next.
+- **Phases 0–13**: Backend API, transactional booking/cancellation, frontend user & admin apps, unit/integration/E2E suites, security/quality hardening, documentation, and free-tier deployment (Render + Vercel + Atlas M0) are complete.
 
 ---
 

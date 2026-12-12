@@ -85,6 +85,24 @@ describe('BookingService (Unit)', () => {
   }
 
   describe('bookTickets', () => {
+    it('throws BadRequestError (400) before persisting booking when totalPricePaise overflows MAX_SAFE_INTEGER', async () => {
+      const { eventRepo, bookingRepo, service } = createMocks();
+      const overflowUnitPaise = Math.floor(Number.MAX_SAFE_INTEGER / 2) + 1;
+      const reservedEvent = makeEventRecord({
+        seatsAvailable: 8,
+        ticketPrice: overflowUnitPaise / 100,
+        ticketPricePaise: overflowUnitPaise,
+      });
+
+      vi.mocked(eventRepo.reserveSeats).mockResolvedValue(reservedEvent);
+
+      await expect(
+        service.bookTickets('507f1f77bcf86cd799439033', reservedEvent.id, 2),
+      ).rejects.toBeInstanceOf(BadRequestError);
+
+      expect(bookingRepo.createBooking).not.toHaveBeenCalled();
+    });
+
     it('reserves seats inside transaction, computes paise total without drift, and snapshots price', async () => {
       const { eventRepo, bookingRepo, txRunner, service } = createMocks();
       const reservedEvent = makeEventRecord({ seatsAvailable: 7, ticketPrice: 19.99, ticketPricePaise: 1999 });

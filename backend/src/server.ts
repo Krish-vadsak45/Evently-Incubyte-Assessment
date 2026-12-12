@@ -15,11 +15,34 @@ async function startServer(): Promise<void> {
     console.info(`Evently API listening on port ${env.port}`);
   });
 
-  const shutdown = async (signal: string) => {
+  let isShuttingDown = false;
+  const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+  const shutdown = (signal: string) => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
     console.info(`Received ${signal}; shutting down gracefully...`);
-    server.close(async () => {
-      await disconnectDatabase();
-      process.exit(0);
+
+    const forceTimer = setTimeout(() => {
+      console.error('Graceful shutdown timed out; forcing remaining connections closed.');
+      server.closeAllConnections?.();
+      void disconnectDatabase().finally(() => {
+        process.exit(1);
+      });
+    }, SHUTDOWN_TIMEOUT_MS);
+    forceTimer.unref();
+
+    server.close(async (closeErr) => {
+      clearTimeout(forceTimer);
+      if (closeErr) {
+        console.error('Error closing HTTP server:', closeErr);
+      }
+      await disconnectDatabase().catch((dbErr: unknown) => {
+        console.error('Error disconnecting MongoDB during shutdown:', dbErr);
+      });
+      process.exit(closeErr ? 1 : 0);
     });
   };
 

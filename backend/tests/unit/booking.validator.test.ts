@@ -43,6 +43,7 @@ describe('Booking Zod Validators', () => {
       expect(() => bookTicketsSchema.parse({ tickets: Number.NaN })).toThrow();
       expect(() => bookTicketsSchema.parse({ tickets: Number.POSITIVE_INFINITY })).toThrow();
       expect(() => bookTicketsSchema.parse({})).toThrow();
+      expect(() => bookTicketsSchema.parse({ tickets: Number.MAX_SAFE_INTEGER + 1 })).toThrow();
     });
   });
 

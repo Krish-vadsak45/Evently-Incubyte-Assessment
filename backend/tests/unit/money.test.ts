@@ -46,4 +46,22 @@ describe('INR Monetary Utilities (Integer Paise)', () => {
     expect(() => calculateBookingTotalPaise(-100, 2)).toThrow();
     expect(() => calculateBookingTotalPaise(10.5, 2)).toThrow();
   });
+
+  it('accepts safe-integer boundaries and rejects paise or total overflow beyond MAX_SAFE_INTEGER', () => {
+    expect(toPaise(90071992547409)).toBe(9007199254740900);
+    expect(() => toPaise(90071992547410)).toThrow(/safe integer/i);
+
+    expect(calculateBookingTotalPaise(0, Number.MAX_SAFE_INTEGER)).toBe(0);
+    expect(calculateBookingTotalPaise(Number.MAX_SAFE_INTEGER, 1)).toBe(Number.MAX_SAFE_INTEGER);
+
+    expect(() =>
+      calculateBookingTotalPaise(Math.floor(Number.MAX_SAFE_INTEGER / 2) + 1, 2),
+    ).toThrow(/safe integer/i);
+    expect(() => calculateBookingTotalPaise(Number.MAX_SAFE_INTEGER + 1, 1)).toThrow(
+      /safe integer/i,
+    );
+    expect(() => calculateBookingTotalPaise(1, Number.MAX_SAFE_INTEGER + 1)).toThrow(
+      /safe integer/i,
+    );
+  });
 });

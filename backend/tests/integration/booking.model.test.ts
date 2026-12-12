@@ -53,12 +53,12 @@ describe('Booking Model (Database Persistence, Relations & Indexes)', () => {
     expect(loaded?.totalPricePaise).toBe(250000);
   });
 
-  it('creates indexes for user booking history, event booking queries, and atomic cancel', async () => {
+  it('creates indexes for user booking history and event booking queries without redundant _id-prefixed index', async () => {
     const indexes = await Booking.collection.indexes();
     const indexKeys = indexes.map((idx) => Object.keys(idx.key).join(','));
 
     expect(indexKeys).toContain('userId,bookingDate');
     expect(indexKeys).toContain('eventId,status');
-    expect(indexKeys).toContain('_id,userId,status');
+    expect(indexKeys).not.toContain('_id,userId,status');
   });
 });

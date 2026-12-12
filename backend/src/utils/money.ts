@@ -16,6 +16,9 @@ export function toPaise(inrAmount: number): number {
   if (Math.abs(scaled - rounded) > PRECISION_EPSILON) {
     throw new BadRequestError('Monetary amount must have at most 2 decimal places');
   }
+  if (!Number.isSafeInteger(rounded)) {
+    throw new BadRequestError('Monetary amount exceeds maximum safe integer paise');
+  }
 
   return rounded;
 }
@@ -34,12 +37,17 @@ export function fromPaise(paise: number): number {
  * Computes exact booking total in integer paise without floating-point drift.
  */
 export function calculateBookingTotalPaise(unitPricePaise: number, tickets: number): number {
-  if (!Number.isInteger(unitPricePaise) || unitPricePaise < 0) {
-    throw new BadRequestError('Unit price in paise must be a non-negative integer');
+  if (!Number.isSafeInteger(unitPricePaise) || unitPricePaise < 0) {
+    throw new BadRequestError('Unit price in paise must be a non-negative safe integer');
   }
-  if (!Number.isInteger(tickets) || tickets < 1) {
-    throw new BadRequestError('Ticket quantity must be a positive integer');
+  if (!Number.isSafeInteger(tickets) || tickets < 1) {
+    throw new BadRequestError('Ticket quantity must be a positive safe integer');
   }
 
-  return unitPricePaise * tickets;
+  const total = unitPricePaise * tickets;
+  if (!Number.isSafeInteger(total)) {
+    throw new BadRequestError('Booking total exceeds maximum safe integer paise');
+  }
+
+  return total;
 }

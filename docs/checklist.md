@@ -28,7 +28,7 @@
 - [x] TDD: Ownership & pre-start cancellation rules, exact-once seat restoration, concurrent cancellation tests, admin `add-seats`.
 
 ## Phase 6 — Full REST API & Security Hardening
-- [ ] Rate limiting, recursive NoSQL input sanitization, centralized error middleware, full Supertest integration suite, expand CI.
+- [x] Auth-scoped rate limiting, CORS `403` enforcement, centralized error middleware (`CastError`, `E11000`, malformed JSON), real duplicate-key & cross-module lifecycle integration tests.
 
 ## Phase 7 — Frontend Foundation
 - [x] React + Vite + Tailwind + Router + TanStack Query, `vercel.json`, graceful handling when `VITE_API_BASE_URL` is unset, `AuthContext`, protected/admin routes.
@@ -45,10 +45,11 @@
   - E2E uses an isolated `MongoMemoryReplSet`, Express backend on `127.0.0.1:5051`, test-only control server on `127.0.0.1:5052`, and Vite frontend on `127.0.0.1:4173` (no Atlas/production secrets).
 
 ## Phase 11 — Quality & Security Verification
-- [ ] Full test suites, coverage report, lint, typecheck, builds, security & concurrency review.
+- [x] Read-only security/quality audit, safe-integer monetary/quantity hardening, redundant `Booking` index removal, idempotent graceful shutdown, React `ErrorBoundary`, defensive `user.repository` & `env` tests, and full verification.
 
 ## Phase 12 — Documentation & Submission Prep
-- [ ] Root `README.md`, `docs/api-documentation.md`, `docs/testing.md`, `My AI Usage`, screenshots, and `prompts/` chat export verification.
+- [x] Root `README.md`, `docs/architecture.md` (with Mermaid diagrams), `docs/api-documentation.md`, `docs/testing.md`, and `My AI Usage`.
+- [ ] Export final AI chat logs to `prompts/` and add optional UI screenshots to `screenshots/` before final submission.
 
 ## Phase 13 — Free-Tier Deployment & Final Verification
 - [ ] Deploy backend to Render Free, frontend to Vercel Hobby, verify MongoDB Atlas M0 connectivity, `/api/health`, and manual transaction booking/cancellation smoke test.

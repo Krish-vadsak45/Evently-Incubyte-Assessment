@@ -34,7 +34,7 @@
 - [x] React + Vite + Tailwind + Router + TanStack Query, `vercel.json`, graceful handling when `VITE_API_BASE_URL` is unset, `AuthContext`, protected/admin routes.
 
 ## Phase 8 — User-Facing Features
-- [ ] Landing, debounced event discovery with filters/sort/pagination, event details, booking flow, My Bookings & cancellation modal.
+- [x] Landing, debounced event discovery with filters/sort/pagination, event details, booking flow, My Bookings & cancellation modal.
 
 ## Phase 9 — Admin Application
 - [ ] Admin dashboard, event create/edit forms, add-seats modal, safe delete confirmation.

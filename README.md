@@ -209,10 +209,40 @@ This is an educational/portfolio deployment on free-tier infrastructure (see [De
 
 ## My AI Usage
 
-- **Tool Used**: Google Antigravity was used as an AI-assisted development and review tool across planning, architecture, implementation, refactoring, security auditing, and documentation.
-- **How It Was Used**: I used Antigravity to plan phase-by-phase architectures, draft Zod schemas, Mongoose repositories, Express services/controllers, React components, and Vitest/Playwright test suites following RED → GREEN → REFACTOR TDD cycles, and to audit edge cases such as safe-integer bounds and idempotent shutdown.
-- **Reflection on Impact**: AI assistance significantly accelerated boilerplate, test authoring, and cross-layer consistency checks while keeping focus on domain invariants (ACID transactions, price snapshots, and concurrency safety). Treating every AI output as a draft that required failing-first tests, line-by-line review, and independent verification caught real edge cases (such as `401` handling, modal focus trapping, and shutdown race conditions) and reinforced disciplined engineering workflow.
-- **Prompt Archive**: The exported conversation history from this assessment is maintained in [`prompts/`](prompts/README.md).
+I used AI tools as development assistants throughout this project. I remained responsible for reviewing the suggestions, making technical decisions, validating the implementation, and understanding the code.
+
+### 1. ChatGPT (OpenAI)
+
+I used ChatGPT across multiple conversations during the development of Evently for:
+
+- Discussing the assessment requirements and breaking the project into manageable phases.
+- Planning the backend architecture, API structure, and frontend integration.
+- Discussing business rules, validation, authentication, booking, cancellation, and concurrency handling.
+- Developing test scenarios and reviewing the TDD implementation approach.
+- Planning deployment and troubleshooting deployment-related issues.
+- Reviewing implementation reports, identifying potential gaps, and preparing documentation.
+
+The relevant ChatGPT conversations are archived in the [`prompts/ChatGPT/`](prompts/ChatGPT/README.md) directory.
+
+### 2. Google Antigravity
+
+I used Google Antigravity to assist with repository-level development tasks, including:
+
+- Implementing features according to the approved development plans.
+- Creating and updating backend and frontend files.
+- Writing and running tests.
+- Refactoring and resolving implementation issues.
+- Updating project documentation and deployment configuration.
+
+The relevant Antigravity conversation records are archived in the [`prompts/`](prompts/README.md) directory.
+
+### 3. My Reflection
+
+AI tools helped me organize the development process, explore implementation approaches, and work through technical problems more efficiently. However, I treated AI-generated suggestions as assistance rather than automatically correct solutions.
+
+I reviewed implementation changes, ran tests, checked API behavior, and validated the deployed application. I also used the project to strengthen my understanding of backend architecture, transactional booking systems, testing practices, and full-stack development.
+
+I take responsibility for the final implementation and can explain the design decisions and functionality of the project.
 
 ---
 

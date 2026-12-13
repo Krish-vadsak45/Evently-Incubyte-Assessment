@@ -137,7 +137,7 @@ export function BookingForm({ event }: BookingFormProps) {
     }
 
     const parsed = Number(ticketsInput);
-    if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 1) {
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
       setValidationError('Please enter a whole number of at least 1 ticket.');
       return;
     }
@@ -152,7 +152,7 @@ export function BookingForm({ event }: BookingFormProps) {
   };
 
   return (
-    <Card title="Book Tickets">
+    <Card title="Book Tickets" className="lg:sticky lg:top-24">
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
           id="booking-tickets"
@@ -160,12 +160,14 @@ export function BookingForm({ event }: BookingFormProps) {
           type="number"
           min={1}
           max={event.seatsAvailable}
+          maxLength={16}
           step={1}
           value={ticketsInput}
           error={validationError ?? undefined}
           helperText={`Maximum ${event.seatsAvailable} tickets available`}
           disabled={mutation.isPending}
           onChange={(e) => {
+            mutation.reset();
             setTicketsInput(e.target.value);
             if (validationError) {
               setValidationError(null);

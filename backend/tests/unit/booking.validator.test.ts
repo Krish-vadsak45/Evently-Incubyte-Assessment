@@ -88,6 +88,7 @@ describe('Booking Zod Validators', () => {
       expect(() => listMyBookingsQuerySchema.parse({ sortBy: 'userId' })).toThrow();
       expect(() => listMyBookingsQuerySchema.parse({ sortOrder: 'random' })).toThrow();
       expect(() => listMyBookingsQuerySchema.parse({ status: 'pending' })).toThrow();
+      expect(() => listMyBookingsQuerySchema.parse({ page: '100002', limit: '10' })).toThrow(/too far/i);
     });
   });
 });

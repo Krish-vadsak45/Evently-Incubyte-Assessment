@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { LoadingState } from '../components/LoadingState.tsx';
 import { useAuth } from '../hooks/useAuth.ts';
 
 export function AdminRoute() {
@@ -6,11 +7,7 @@ export function AdminRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div role="status" aria-live="polite" className="p-8 text-center text-ink">
-        Checking permissions...
-      </div>
-    );
+    return <LoadingState variant="auth" message="Checking administrator permissions..." />;
   }
 
   if (!isAuthenticated) {

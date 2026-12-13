@@ -102,11 +102,12 @@ const eventSchema = new Schema<IEvent>(
 );
 
 eventSchema.index({ eventCode: 1 }, { unique: true });
-eventSchema.index({ dateTime: 1 });
+eventSchema.index({ dateTime: 1, _id: 1 });
 eventSchema.index({ category: 1, dateTime: 1 });
 eventSchema.index({ ticketPricePaise: 1, dateTime: 1 });
-eventSchema.index({ name: 1 });
-eventSchema.index({ venue: 1 });
+eventSchema.index({ ticketPricePaise: 1, _id: 1 });
+eventSchema.index({ name: 1, _id: 1 });
+eventSchema.index({ createdAt: 1, _id: 1 });
 
 export const Event: Model<IEvent> =
   (mongoose.models.Event as Model<IEvent> | undefined) ??

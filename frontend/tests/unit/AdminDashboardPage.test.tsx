@@ -7,6 +7,7 @@ import { ApiError } from '../../src/api/client.js';
 import * as eventsApi from '../../src/api/events.api.js';
 import * as useAuthModule from '../../src/hooks/useAuth.js';
 import { AdminDashboardPage } from '../../src/pages/AdminDashboardPage.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import { Event, PaginatedEventsResponse } from '../../src/types/event.js';
 
 function makeEvent(overrides: Partial<Event> = {}): Event {
@@ -145,7 +146,8 @@ describe('AdminDashboardPage (Unit)', () => {
       'href',
       '/admin/events/new',
     );
-    expect(screen.getAllByRole('link', { name: /edit/i })[0]).toHaveAttribute(
+    await userEvent.setup().click(screen.getAllByRole('button', { name: /actions for/i })[0]!);
+    expect(await screen.findByRole('menuitem', { name: /edit event/i })).toHaveAttribute(
       'href',
       '/admin/events/evt-up/edit',
     );
@@ -181,7 +183,7 @@ describe('AdminDashboardPage (Unit)', () => {
     await user.click(screen.getByRole('button', { name: 'Go Back' }));
     expect(await screen.findAllByText('Page 1 Event')).not.toHaveLength(0);
 
-    await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
+    await chooseSelectOption(user, /category/i, /concert/i);
     await waitFor(() =>
       expect(adminSearchSpy).toHaveBeenCalledWith(
         expect.objectContaining({ category: 'concert', includePast: true, page: 1 }),
@@ -228,13 +230,15 @@ describe('AdminDashboardPage (Unit)', () => {
     renderDashboard();
     expect(await screen.findAllByText('Delete Target')).not.toHaveLength(0);
 
-    await user.click(screen.getAllByRole('button', { name: /^delete$/i })[0]!);
+    await user.click(screen.getAllByRole('button', { name: /actions for delete target/i })[0]!);
+    await user.click(await screen.findByRole('menuitem', { name: /delete event/i }));
     expect(screen.getByRole('heading', { name: 'Delete event?' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Keep Event' }));
     expect(deleteSpy).not.toHaveBeenCalled();
 
-    await user.click(screen.getAllByRole('button', { name: /^delete$/i })[0]!);
+    await user.click(screen.getAllByRole('button', { name: /actions for delete target/i })[0]!);
+    await user.click(await screen.findByRole('menuitem', { name: /delete event/i }));
     await user.click(screen.getByRole('button', { name: 'Confirm Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/existing booking history/i);
     expect(screen.getAllByText('Delete Target').length).toBeGreaterThanOrEqual(1);
@@ -261,7 +265,8 @@ describe('AdminDashboardPage (Unit)', () => {
     renderDashboard();
     expect(await screen.findAllByText('Past Event')).not.toHaveLength(0);
 
-    await user.click(screen.getAllByRole('button', { name: /add seats/i })[0]!);
+    await user.click(screen.getAllByRole('button', { name: /actions for past event/i })[0]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /add seats/i }));
     const input = screen.getByLabelText(/additional seats/i);
     fireEvent.change(input, { target: { value: '20' } });
     await user.click(screen.getByRole('dialog').querySelector('button[type="submit"]')!);

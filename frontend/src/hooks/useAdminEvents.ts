@@ -68,6 +68,7 @@ export function useAdminEventMetricsQuery() {
   });
 
   const isLoading = totalQuery.isLoading || upcomingQuery.isLoading;
+  const isFetching = totalQuery.isFetching || upcomingQuery.isFetching;
   const isError = totalQuery.isError || upcomingQuery.isError;
   const totalEvents = totalQuery.data?.pagination.totalItems;
   const upcomingEvents = upcomingQuery.data?.pagination.totalItems;
@@ -81,6 +82,7 @@ export function useAdminEventMetricsQuery() {
     upcomingEvents,
     pastEvents,
     isLoading,
+    isFetching,
     isError,
     totalError: totalQuery.isError,
     upcomingError: upcomingQuery.isError,

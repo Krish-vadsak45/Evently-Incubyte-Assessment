@@ -63,7 +63,7 @@ export function RegisterPage() {
       nextErrors.email = 'Please enter a valid email address.';
     }
     if (password.length < 8 || password.length > 128) {
-      nextErrors.password = 'Password must be at least 8 characters (max 128).';
+      nextErrors.password = 'Password must be 8–128 characters.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -90,18 +90,26 @@ export function RegisterPage() {
 
   return (
     <PageContainer title="Create Account" description="Register to book event tickets.">
-      <Card className="mx-auto max-w-md">
+      <Card className="auth-card mx-auto max-w-lg overflow-hidden border-0 p-0">
+        <div className="bg-primary px-6 py-5 text-white sm:px-8">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime">Join Evently</p>
+          <p className="mt-1 text-sm text-white/65">One account, a whole calendar of experiences.</p>
+        </div>
+        <div className="p-6 sm:p-8">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <Input
             id="register-name"
             label="Full name"
             type="text"
+            minLength={2}
+            maxLength={100}
             autoComplete="name"
             placeholder="Ada Lovelace"
             value={name}
             error={mergedErrors.name}
             disabled={mutation.isPending}
             onChange={(e) => {
+              mutation.reset();
               setName(e.target.value);
               if (clientErrors.name) {
                 setClientErrors((prev) => ({ ...prev, name: undefined }));
@@ -113,12 +121,14 @@ export function RegisterPage() {
             id="register-email"
             label="Email"
             type="email"
+            maxLength={254}
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
             error={mergedErrors.email}
             disabled={mutation.isPending}
             onChange={(e) => {
+              mutation.reset();
               setEmail(e.target.value);
               if (clientErrors.email) {
                 setClientErrors((prev) => ({ ...prev, email: undefined }));
@@ -128,7 +138,7 @@ export function RegisterPage() {
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="register-password" className="text-sm font-medium text-ink">
+              <label htmlFor="register-password" className="text-xs font-bold text-muted">
                 Password
               </label>
               <button
@@ -142,27 +152,28 @@ export function RegisterPage() {
             <input
               id="register-password"
               type={showPassword ? 'text' : 'password'}
+              minLength={8}
+              maxLength={128}
               autoComplete="new-password"
               placeholder="At least 8 characters"
               value={password}
               disabled={mutation.isPending}
               aria-invalid={mergedErrors.password ? 'true' : undefined}
               onChange={(e) => {
+                mutation.reset();
                 setPassword(e.target.value);
                 if (clientErrors.password) {
                   setClientErrors((prev) => ({ ...prev, password: undefined }));
                 }
               }}
-              className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface ${
-                mergedErrors.password ? 'border-error' : 'border-ink/20'
-              }`}
+              className={`field-control ${mergedErrors.password ? 'border-error focus:border-error focus:ring-error/10' : ''}`}
             />
             {mergedErrors.password ? (
               <p role="alert" className="text-xs text-error">
                 {mergedErrors.password}
               </p>
             ) : (
-              <p className="text-xs text-ink/60">Minimum 8 characters.</p>
+              <p className="text-xs text-ink/60">Choose 8–128 characters.</p>
             )}
           </div>
 
@@ -186,7 +197,7 @@ export function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-ink/70">
+        <p className="mt-6 border-t border-ink/10 pt-5 text-center text-sm text-muted">
           Already have an account?{' '}
           <Link
             to="/login"
@@ -196,6 +207,7 @@ export function RegisterPage() {
             Sign in
           </Link>
         </p>
+        </div>
       </Card>
     </PageContainer>
   );

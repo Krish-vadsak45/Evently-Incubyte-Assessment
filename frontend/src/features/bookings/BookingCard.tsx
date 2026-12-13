@@ -18,7 +18,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
   const isConfirmed = booking.status === 'confirmed';
 
   return (
-    <Card>
+    <Card className="border-l-4 border-l-lime">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -28,7 +28,6 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
             ) : (
               <Badge variant="warning">Event unavailable</Badge>
             )}
-            <span className="font-mono text-xs text-ink/55">{booking.id}</span>
           </div>
 
           {booking.event ? (

@@ -38,15 +38,16 @@ describe('Event Model (Database Persistence & Indexes)', () => {
     ).rejects.toMatchObject({ code: 11000 });
   });
 
-  it('creates supporting indexes for eventCode, dateTime, category, price, name, and venue', async () => {
+  it('creates supporting indexes for lookups, filters, and allowlisted sort orders', async () => {
     const indexes = await Event.collection.indexes();
     const indexKeys = indexes.map((idx) => Object.keys(idx.key).join(','));
 
     expect(indexKeys).toContain('eventCode');
-    expect(indexKeys).toContain('dateTime');
+    expect(indexKeys).toContain('dateTime,_id');
     expect(indexKeys).toContain('category,dateTime');
     expect(indexKeys).toContain('ticketPricePaise,dateTime');
-    expect(indexKeys).toContain('name');
-    expect(indexKeys).toContain('venue');
+    expect(indexKeys).toContain('ticketPricePaise,_id');
+    expect(indexKeys).toContain('name,_id');
+    expect(indexKeys).toContain('createdAt,_id');
   });
 });

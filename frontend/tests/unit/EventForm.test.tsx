@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/api/client.js';
 import { EventForm, toLocalDateTimeInputValue } from '../../src/features/admin/EventForm.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import { Event } from '../../src/types/event.js';
 
 const existingEvent: Event = {
@@ -45,7 +46,7 @@ describe('EventForm (Unit)', () => {
       target: { value: 'A great launch celebration event.' },
     });
     fireEvent.change(screen.getByLabelText(/venue/i), { target: { value: 'Mumbai Arena' } });
-    await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
+    await chooseSelectOption(user, /category/i, /concert/i);
     fireEvent.change(screen.getByLabelText(/date and time/i), {
       target: { value: '2024-01-01T10:00' },
     });

@@ -12,7 +12,7 @@ test.describe('E2E Smoke — Real Frontend + Express + MongoMemoryReplSet', () =
     await page.goto('/');
     await expect(page).toHaveURL(/\/events/);
     await expect(page.getByRole('link', { name: 'Evently' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /discover upcoming events/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /make room for something memorable/i })).toBeVisible();
 
     const initialEventsRes = await healthResponsePromise;
     expect(initialEventsRes.status()).toBe(200);

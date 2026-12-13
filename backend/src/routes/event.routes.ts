@@ -1,5 +1,6 @@
 import { RequestHandler, Router } from 'express';
 import { EnvConfig } from '../config/env.js';
+import { MongooseTransactionRunner } from '../config/transaction.js';
 import { EventController } from '../controllers/event.controller.js';
 import { authorize, createAuthenticateMiddleware } from '../middleware/auth.middleware.js';
 import { validateBody, validateParams, validateQuery } from '../middleware/validateRequest.js';
@@ -47,7 +48,7 @@ export function createEventRouter(env: EnvConfig): Router {
   const userRepository = new MongooseUserRepository();
   const eventRepository = new MongooseEventRepository();
   const bookingRepository = new MongooseBookingRepository();
-  const eventService = new EventService(eventRepository, bookingRepository);
+  const eventService = new EventService(eventRepository, bookingRepository, () => new Date(), new MongooseTransactionRunner());
   const eventController = new EventController(eventService);
 
   const authenticate = createAuthenticateMiddleware(env, userRepository);

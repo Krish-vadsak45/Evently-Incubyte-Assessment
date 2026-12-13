@@ -56,7 +56,7 @@ export interface FindUserBookingsOptions {
 }
 
 export interface IBookingRepository {
-  existsForEvent(eventId: string): Promise<boolean>;
+  existsForEvent(eventId: string, session?: TransactionSession): Promise<boolean>;
   hasConfirmedBookingsForEvent(eventId: string): Promise<boolean>;
   findById(id: string, session?: TransactionSession): Promise<BookingRecord | null>;
   createBooking(
@@ -125,8 +125,10 @@ function toEventSummary(event: PopulatedEventFields): BookingEventSummary {
 }
 
 export class MongooseBookingRepository implements IBookingRepository {
-  async existsForEvent(eventId: string): Promise<boolean> {
-    const found = await Booking.exists({ eventId });
+  async existsForEvent(eventId: string, session?: TransactionSession): Promise<boolean> {
+    const query = Booking.exists({ eventId });
+    if (session) query.session(session as ClientSession);
+    const found = await query;
     return found !== null;
   }
 

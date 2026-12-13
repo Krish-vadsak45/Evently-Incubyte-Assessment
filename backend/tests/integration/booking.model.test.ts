@@ -57,7 +57,9 @@ describe('Booking Model (Database Persistence, Relations & Indexes)', () => {
     const indexes = await Booking.collection.indexes();
     const indexKeys = indexes.map((idx) => Object.keys(idx.key).join(','));
 
-    expect(indexKeys).toContain('userId,bookingDate');
+    expect(indexKeys).toContain('userId,bookingDate,_id');
+    expect(indexKeys).toContain('userId,createdAt,_id');
+    expect(indexKeys).toContain('userId,totalPricePaise,_id');
     expect(indexKeys).toContain('eventId,status');
     expect(indexKeys).not.toContain('_id,userId,status');
   });

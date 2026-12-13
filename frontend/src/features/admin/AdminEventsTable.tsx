@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, BadgeVariant } from '../../components/Badge.tsx';
-import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
+import { Button } from '../../components/Button.tsx';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '../../components/ui/dropdown-menu.tsx';
+import { Armchair, Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Event } from '../../types/event.ts';
 import { formatEventDateTime, formatINRFromPaise } from '../../utils/formatters.ts';
 
@@ -25,14 +27,31 @@ function getEventStatus(
   return { label: 'Upcoming', variant: 'success' };
 }
 
+function EventActionsMenu({ event, onAddSeats, onDelete }: { event: Event; onAddSeats: (event: Event) => void; onDelete: (event: Event) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon" aria-label={`Actions for ${event.name}`}><MoreHorizontal className="size-4" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild><Link to={`/events/${event.id}`}><Eye className="size-4 text-muted" />View event</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to={`/admin/events/${event.id}/edit`}><Pencil className="size-4 text-muted" />Edit event</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onAddSeats(event)}><Armchair className="size-4 text-muted" />Add seats</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => onDelete(event)} className="text-error focus:bg-error/5 focus:text-error"><Trash2 className="size-4" />Delete event</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTableProps) {
   const [nowMs] = useState(() => Date.now());
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-xl border border-ink/10 bg-white shadow-xs md:block">
+      <div className="surface-panel hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-ink/10 bg-surface text-xs font-semibold uppercase tracking-wide text-ink/70">
+          <thead className="border-b border-ink/10 bg-surface text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">
             <tr>
               <th className="px-4 py-3">Code</th>
               <th className="px-4 py-3">Event</th>
@@ -48,8 +67,8 @@ export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTa
             {events.map((event) => {
               const status = getEventStatus(event, nowMs);
               return (
-                <tr key={event.id} className="hover:bg-surface/60">
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink/75">
+                <tr key={event.id} className="transition-colors hover:bg-lime/10">
+                  <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-muted">
                     {event.eventCode}
                   </td>
                   <td className="px-4 py-3">
@@ -72,30 +91,7 @@ export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTa
                     <Badge variant={status.variant}>{status.label}</Badge>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Link
-                        to={`/events/${event.id}`}
-                        className="rounded-md px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        View
-                      </Link>
-                      <Link
-                        to={`/admin/events/${event.id}/edit`}
-                        className="rounded-md px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        Edit
-                      </Link>
-                      <Button variant="outline" onClick={() => onAddSeats(event)}>
-                        Add Seats
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => onDelete(event)}
-                        className="border-error/40 text-error hover:bg-error/10"
-                      >
-                        Delete
-                      </Button>
-                    </div>
+                    <EventActionsMenu event={event} onAddSeats={onAddSeats} onDelete={onDelete} />
                   </td>
                 </tr>
               );
@@ -126,29 +122,8 @@ export function AdminEventsTable({ events, onAddSeats, onDelete }: AdminEventsTa
                 </span>
                 <span className="tabular-nums text-ink/75">{event.seatsAvailable} seats</span>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-ink/10 pt-3">
-                <Link
-                  to={`/events/${event.id}`}
-                  className="inline-flex items-center rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10"
-                >
-                  View
-                </Link>
-                <Link
-                  to={`/admin/events/${event.id}/edit`}
-                  className="inline-flex items-center rounded-lg border border-ink/20 px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface"
-                >
-                  Edit
-                </Link>
-                <Button variant="outline" onClick={() => onAddSeats(event)}>
-                  Add Seats
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => onDelete(event)}
-                  className="border-error/40 text-error hover:bg-error/10"
-                >
-                  Delete
-                </Button>
+              <div className="mt-4 flex justify-end border-t border-ink/10 pt-3">
+                <EventActionsMenu event={event} onAddSeats={onAddSeats} onDelete={onDelete} />
               </div>
             </Card>
           );

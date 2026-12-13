@@ -3,6 +3,7 @@ import { ApiError } from '../../api/client.ts';
 import { Button } from '../../components/Button.tsx';
 import { Card } from '../../components/Card.tsx';
 import { Input } from '../../components/Input.tsx';
+import { SelectField } from '../../components/SelectField.tsx';
 import {
   CreateEventRequest,
   Event,
@@ -33,7 +34,7 @@ export function toLocalDateTimeInputValue(isoString: string): string {
 }
 
 function hasAtMostTwoDecimals(value: number): boolean {
-  return Math.abs(Math.round(value * 100) - value * 100) < 1e-8;
+  return Number.isSafeInteger(Math.round(value * 100)) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
 }
 
 type FormFieldKey =
@@ -110,12 +111,15 @@ export function EventForm(props: EventFormProps) {
 
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [dismissedApiError, setDismissedApiError] = useState<unknown>(null);
 
-  const apiFieldErrors = extractApiFieldErrors(error);
+  const apiErrorVisible = error !== dismissedApiError;
+  const apiFieldErrors = apiErrorVisible ? extractApiFieldErrors(error) : {};
   const mergedErrors: FieldErrors = { ...apiFieldErrors, ...clientErrors };
-  const globalError = formError ?? getGlobalErrorMessage(error);
+  const globalError = formError ?? (apiErrorVisible ? getGlobalErrorMessage(error) : null);
 
   const clearFieldError = (field: FormFieldKey) => {
+    if (error) setDismissedApiError(error);
     if (clientErrors[field]) {
       setClientErrors((prev) => {
         const next = { ...prev };
@@ -176,8 +180,8 @@ export function EventForm(props: EventFormProps) {
 
     const seatsTrimmed = seatsAvailable.trim();
     const parsedSeats = seatsTrimmed === '' ? Number.NaN : Number(seatsTrimmed);
-    if (!Number.isFinite(parsedSeats) || !Number.isInteger(parsedSeats) || parsedSeats < 0) {
-      nextErrors.seatsAvailable = 'Available seats must be a non-negative whole integer.';
+    if (!Number.isSafeInteger(parsedSeats) || parsedSeats < 0) {
+      nextErrors.seatsAvailable = 'Available seats must be a non-negative safe integer.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -231,6 +235,8 @@ export function EventForm(props: EventFormProps) {
           <Input
             id="event-code"
             label="Event code"
+            minLength={3}
+            maxLength={32}
             placeholder="EVT-2027-01"
             value={eventCode}
             error={mergedErrors.eventCode}
@@ -244,6 +250,8 @@ export function EventForm(props: EventFormProps) {
           <Input
             id="event-name"
             label="Event name"
+            minLength={3}
+            maxLength={150}
             placeholder="Annual Tech Summit"
             value={name}
             error={mergedErrors.name}
@@ -257,6 +265,8 @@ export function EventForm(props: EventFormProps) {
           <Input
             id="event-venue"
             label="Venue"
+            minLength={2}
+            maxLength={150}
             placeholder="Bengaluru Convention Center"
             value={venue}
             error={mergedErrors.venue}
@@ -267,35 +277,18 @@ export function EventForm(props: EventFormProps) {
             }}
           />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="event-category" className="text-sm font-medium text-ink">
-              Category
-            </label>
-            <select
-              id="event-category"
-              value={category}
-              disabled={isPending}
-              aria-invalid={mergedErrors.category ? 'true' : undefined}
-              onChange={(e) => {
-                setCategory(e.target.value as EventCategory);
-                clearFieldError('category');
-              }}
-              className={`w-full rounded-lg border bg-white px-3 py-2 text-sm capitalize text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface ${
-                mergedErrors.category ? 'border-error' : 'border-ink/20'
-              }`}
-            >
-              {EVENT_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            {mergedErrors.category ? (
-              <p role="alert" className="text-xs text-error">
-                {mergedErrors.category}
-              </p>
-            ) : null}
-          </div>
+          <SelectField
+            id="event-category"
+            label="Category"
+            value={category}
+            disabled={isPending}
+            error={mergedErrors.category}
+            options={EVENT_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+            onValueChange={(value) => {
+              setCategory(value as EventCategory);
+              clearFieldError('category');
+            }}
+          />
 
           <Input
             id="event-datetime"
@@ -346,12 +339,14 @@ export function EventForm(props: EventFormProps) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="event-description" className="text-sm font-medium text-ink">
+          <label htmlFor="event-description" className="text-xs font-bold text-muted">
             Description
           </label>
           <textarea
             id="event-description"
             rows={4}
+            minLength={10}
+            maxLength={3000}
             placeholder="Describe the schedule, speakers, and highlights..."
             value={description}
             disabled={isPending}
@@ -360,9 +355,7 @@ export function EventForm(props: EventFormProps) {
               setDescription(e.target.value);
               clearFieldError('description');
             }}
-            className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface ${
-              mergedErrors.description ? 'border-error' : 'border-ink/20'
-            }`}
+            className={`field-control resize-y ${mergedErrors.description ? 'border-error focus:border-error focus:ring-error/10' : ''}`}
           />
           {mergedErrors.description ? (
             <p role="alert" className="text-xs text-error">

@@ -43,7 +43,7 @@ function GuestOnlyRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return <LoadingState message="Checking session..." />;
+    return <LoadingState variant="auth" message="Checking your session..." />;
   }
 
   if (isAuthenticated) {

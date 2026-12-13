@@ -11,7 +11,7 @@ import { UpdateEventRequest } from '../types/event.ts';
 export function AdminEditEventPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { data: event, isLoading, isError, error, refetch } = useEventQuery(id);
+  const { data: event, isLoading, isFetching, isError, error, refetch } = useEventQuery(id);
   const mutation = useUpdateEventMutation(id);
 
   if (!id) {
@@ -47,8 +47,8 @@ export function AdminEditEventPage() {
         </Link>
       </div>
 
-      {isLoading ? (
-        <LoadingState message="Loading event details..." />
+      {isLoading || isFetching ? (
+        <LoadingState variant="form" message="Loading event details..." />
       ) : isError || !event ? (
         <ErrorState
           title={error instanceof ApiError && error.status === 404 ? 'Event not found' : 'Unable to load event'}

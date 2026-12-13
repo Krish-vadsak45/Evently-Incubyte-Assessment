@@ -25,8 +25,8 @@ export function EventDetailsPage() {
 
   if (isLoading) {
     return (
-      <PageContainer title="Event Details">
-        <LoadingState message="Loading event details..." />
+      <PageContainer>
+        <LoadingState variant="event-detail" message="Loading event details..." />
       </PageContainer>
     );
   }
@@ -74,8 +74,9 @@ export function EventDetailsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card>
-            <div className="flex flex-wrap items-center gap-2">
+          <Card className="overflow-hidden p-0">
+            <div className="event-art relative overflow-hidden px-6 py-7 text-white sm:px-8 sm:py-9">
+              <div className="relative z-10 flex flex-wrap items-center gap-2">
               <Badge variant="primary">{event.category}</Badge>
               {isPastEvent ? (
                 <Badge variant="warning">Past event</Badge>
@@ -84,24 +85,25 @@ export function EventDetailsPage() {
               ) : (
                 <Badge variant="success">{event.seatsAvailable} seats left</Badge>
               )}
-              <span className="ml-auto font-mono text-xs text-ink/60">{event.eventCode}</span>
+              <span className="ml-auto rounded-full bg-white/10 px-3 py-1 font-mono text-[10px] text-white/70 ring-1 ring-inset ring-white/15">{event.eventCode}</span>
+              </div>
+              <h1 className="relative z-10 mt-6 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {event.name}
+              </h1>
+              <p className="relative z-10 mt-2 text-sm text-white/70">{event.venue}</p>
             </div>
+            <div className="p-6 sm:p-8">
+              <p className="whitespace-pre-line text-sm leading-7 text-ink/75">
+                {event.description}
+              </p>
 
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              {event.name}
-            </h1>
-
-            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-ink/80">
-              {event.description}
-            </p>
-
-            <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-ink/10 pt-5 sm:grid-cols-3">
+            <dl className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-ink/55">Venue</dt>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted">Venue</dt>
                 <dd className="mt-1 text-sm font-medium text-ink">{event.venue}</dd>
               </div>
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-ink/55">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted">
                   Date &amp; Time
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-ink">
@@ -109,7 +111,7 @@ export function EventDetailsPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-ink/55">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted">
                   Ticket Price
                 </dt>
                 <dd className="mt-1 text-base font-bold tabular-nums text-ink">
@@ -117,6 +119,7 @@ export function EventDetailsPage() {
                 </dd>
               </div>
             </dl>
+            </div>
           </Card>
         </div>
 

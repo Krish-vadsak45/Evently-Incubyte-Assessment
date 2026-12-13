@@ -30,6 +30,7 @@ const userSchema = new Schema<IUser>(
       required: [true, 'Email is required'],
       trim: true,
       lowercase: true,
+      maxlength: [254, 'Email must not exceed 254 characters'],
       match: [EMAIL_REGEX, 'Email format is invalid'],
     },
     passwordHash: {

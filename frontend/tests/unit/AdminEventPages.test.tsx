@@ -7,6 +7,7 @@ import { ApiError } from '../../src/api/client.js';
 import * as eventsApi from '../../src/api/events.api.js';
 import * as useAuthModule from '../../src/hooks/useAuth.js';
 import { AdminCreateEventPage } from '../../src/pages/AdminCreateEventPage.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import { AdminEditEventPage } from '../../src/pages/AdminEditEventPage.js';
 import { Event } from '../../src/types/event.js';
 
@@ -84,7 +85,7 @@ describe('AdminCreateEventPage & AdminEditEventPage (Unit)', () => {
       target: { value: 'Detailed summit description.' },
     });
     fireEvent.change(screen.getByLabelText(/venue/i), { target: { value: 'Mumbai Hall' } });
-    await user.selectOptions(screen.getByLabelText(/category/i), 'conference');
+    await chooseSelectOption(user, /category/i, /conference/i);
     fireEvent.change(screen.getByLabelText(/date and time/i), {
       target: { value: '2028-06-01T12:00' },
     });

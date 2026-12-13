@@ -7,7 +7,7 @@ describe('Password Hashing Utilities', () => {
     const hash = await hashPassword(plain, 4);
 
     expect(hash).not.toBe(plain);
-    expect(hash).toMatch(/^\$2[aby]\$04\$/);
+    expect(hash).toMatch(/^v2\$\$2[aby]\$04\$/);
   });
 
   it('verifies matching passwords and rejects incorrect passwords', async () => {
@@ -15,5 +15,12 @@ describe('Password Hashing Utilities', () => {
 
     await expect(verifyPassword('CorrectHorseBattery99', hash)).resolves.toBe(true);
     await expect(verifyPassword('WrongPassword99', hash)).resolves.toBe(false);
+  });
+
+  it('hashes and verifies long multibyte passwords without bcrypt truncation', async () => {
+    const password = '🙂'.repeat(30);
+    const hash = await hashPassword(password, 4);
+    expect(await verifyPassword(password, hash)).toBe(true);
+    expect(await verifyPassword(`${password}x`, hash)).toBe(false);
   });
 });

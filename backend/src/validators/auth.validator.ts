@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-const normalizedEmailSchema = z.string().trim().toLowerCase().email('Invalid email address');
+const normalizedEmailSchema = z.string().trim().max(254, 'Email must not exceed 254 characters').toLowerCase().email('Invalid email address');
+const passwordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must not exceed 128 characters');
 
 export const registerSchema = z.object({
   name: z
@@ -9,15 +13,12 @@ export const registerSchema = z.object({
     .min(2, 'Name must be at least 2 characters')
     .max(100, 'Name must not exceed 100 characters'),
   email: normalizedEmailSchema,
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .max(128, 'Password must not exceed 128 characters'),
+  password: passwordSchema,
 });
 
 export const loginSchema = z.object({
   email: normalizedEmailSchema,
-  password: z.string().min(1, 'Password is required').max(128),
+  password: z.string().min(1, 'Password is required').max(128, 'Password must not exceed 128 characters'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

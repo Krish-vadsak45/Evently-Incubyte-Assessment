@@ -32,14 +32,15 @@ test.describe('Workflow B — Admin Lifecycle', () => {
     await expect(page.getByText('Past Seeded Summit').first()).toBeVisible();
 
     // 1. Create a new event via UI
-    await page.getByRole('link', { name: 'Create Event', exact: true }).click();
+    await page.getByRole('link', { name: /\+?\s*Create Event/i }).click();
     await expect(page).toHaveURL(/\/admin\/events\/new$/);
 
     const eventCode = `ADM-${Date.now().toString().slice(-6)}`;
     await page.getByLabel('Event code').fill(eventCode);
     await page.getByLabel('Event name').fill('Admin Created Expo');
     await page.getByLabel('Venue').fill('Hyderabad Expo Hall');
-    await page.getByLabel('Category').selectOption('conference');
+    await page.getByLabel('Category').click();
+    await page.getByRole('option', { name: 'conference' }).click();
     await page.getByLabel('Date and time').fill(futureDateTimeLocal(12));
     await page.getByLabel('Ticket price (INR)').fill('999.50');
     await page.getByLabel('Available seats').fill('30');
@@ -53,7 +54,8 @@ test.describe('Workflow B — Admin Lifecycle', () => {
     await expect(createdRow).toBeVisible();
 
     // 2. Edit event via UI
-    await createdRow.getByRole('link', { name: 'Edit' }).click();
+    await createdRow.getByRole('button', { name: 'Actions for Admin Created Expo' }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
     await expect(page).toHaveURL(/\/admin\/events\/[^/]+\/edit$/);
 
     await page.getByLabel('Event name').fill('Admin Updated Expo');
@@ -66,7 +68,8 @@ test.describe('Workflow B — Admin Lifecycle', () => {
     await expect(updatedRow).toContainText('₹1,250.00');
 
     // 3. Add seats via modal
-    await updatedRow.getByRole('button', { name: 'Add Seats' }).click();
+    await updatedRow.getByRole('button', { name: 'Actions for Admin Updated Expo' }).click();
+    await page.getByRole('menuitem', { name: 'Add Seats' }).click();
     const addSeatsDialog = page.getByRole('dialog');
     await expect(addSeatsDialog).toBeVisible();
     await addSeatsDialog.getByLabel('Additional seats').fill('15');
@@ -76,7 +79,8 @@ test.describe('Workflow B — Admin Lifecycle', () => {
     await expect(updatedRow).toContainText('45');
 
     // 4. Delete unbooked event via confirmation modal
-    await updatedRow.getByRole('button', { name: 'Delete' }).click();
+    await updatedRow.getByRole('button', { name: 'Actions for Admin Updated Expo' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     const deleteDialog = page.getByRole('dialog');
     await expect(deleteDialog).toBeVisible();
     await deleteDialog.getByRole('button', { name: /Delete/i }).click();
@@ -106,7 +110,8 @@ test.describe('Workflow B — Admin Lifecycle', () => {
     const protectedRow = page.locator('tbody tr', { hasText: 'Protected Booked Event' });
     await expect(protectedRow).toBeVisible();
 
-    await protectedRow.getByRole('button', { name: 'Delete' }).click();
+    await protectedRow.getByRole('button', { name: 'Actions for Protected Booked Event' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     const conflictDialog = page.getByRole('dialog');
     await expect(conflictDialog).toBeVisible();
     await conflictDialog.getByRole('button', { name: /Delete/i }).click();

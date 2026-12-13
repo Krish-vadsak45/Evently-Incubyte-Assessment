@@ -20,7 +20,7 @@ const adminSeedEnvSchema = z.object({
     .trim()
     .min(2, 'ADMIN_NAME must be at least 2 characters')
     .max(100, 'ADMIN_NAME must not exceed 100 characters'),
-  ADMIN_EMAIL: z.string().trim().toLowerCase().email('ADMIN_EMAIL must be a valid email address'),
+  ADMIN_EMAIL: z.string().trim().max(254).toLowerCase().email('ADMIN_EMAIL must be a valid email address'),
   ADMIN_PASSWORD: z
     .string()
     .min(8, 'ADMIN_PASSWORD must be at least 8 characters')
@@ -54,6 +54,9 @@ export async function seedInitialAdmin(
   input: AdminSeedInput,
   bcryptRounds: number,
 ): Promise<AdminSeedResult> {
+  if (input.password.length < 8 || input.password.length > 128) {
+    throw new Error('Admin password must be between 8 and 128 characters');
+  }
   const normalizedEmail = input.email.trim().toLowerCase();
   const existing = await userRepository.findByEmail(normalizedEmail);
 

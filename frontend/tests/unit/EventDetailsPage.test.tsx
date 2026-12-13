@@ -111,7 +111,7 @@ describe('EventDetailsPage (Unit)', () => {
     ).toBeInTheDocument();
     expect(getByIdSpy).toHaveBeenCalledWith('evt-1', expect.any(AbortSignal));
     expect(screen.getByText(sampleEvent.description)).toBeInTheDocument();
-    expect(screen.getByText('Bengaluru Tech Park')).toBeInTheDocument();
+    expect(screen.getAllByText('Bengaluru Tech Park').length).toBeGreaterThan(0);
     expect(screen.getByText('₹1,499.00')).toBeInTheDocument();
     expect(screen.getByText(/25 seats left/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to events/i })).toHaveAttribute('href', '/events');

@@ -38,7 +38,7 @@ test.describe('Workflow C — Validation, Auth, Conflicts & Session Hardening', 
 
     await expect(page.getByText('Name must be at least 2 characters (max 100).')).toBeVisible();
     await expect(page.getByText('Please enter a valid email address.')).toBeVisible();
-    await expect(page.getByText('Password must be at least 8 characters (max 128).')).toBeVisible();
+    await expect(page.getByText('Password must be 8–128 characters.')).toBeVisible();
   });
 
   test('preserves session on refresh, clears cache on logout, and handles invalid JWT 401', async ({
@@ -63,6 +63,7 @@ test.describe('Workflow C — Validation, Auth, Conflicts & Session Hardening', 
 
     // Login as User A and verify session survives refresh
     await auth.loginViaUi(userA.email, userA.password);
+    await expect(page).toHaveURL(/\/events$/);
     await page.goto('/bookings');
     await expect(page.getByRole('heading', { name: 'Session Isolation Event' })).toBeVisible();
 
@@ -74,8 +75,11 @@ test.describe('Workflow C — Validation, Auth, Conflicts & Session Hardening', 
       .getByRole('navigation', { name: 'Main navigation' })
       .getByRole('button', { name: 'Logout' })
       .click();
+    await expect(page).toHaveURL(/\/(events|login)$/);
     await auth.loginViaUi(userB.email, userB.password);
+    await expect(page).toHaveURL(/\/(events|bookings)$/);
     await page.goto('/bookings');
+    await expect(page.getByRole('heading', { name: 'My Bookings' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Session Isolation Event' })).toHaveCount(0);
 
     // Tamper JWT signature in localStorage to trigger backend 401 auto-logout on protected request

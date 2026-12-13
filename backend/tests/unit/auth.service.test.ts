@@ -21,6 +21,7 @@ describe('AuthService (Unit)', () => {
       findByEmailWithPassword: vi.fn(),
       findById: vi.fn(),
       createUser: vi.fn(),
+      updatePasswordHash: vi.fn(),
     };
   }
 
@@ -104,6 +105,19 @@ describe('AuthService (Unit)', () => {
     const decoded = verifyAccessToken(result.token, testEnv.jwtSecret);
     expect(decoded.sub).toBe(userId);
     expect(decoded.role).toBe('user');
+  });
+
+  it('upgrades legacy direct bcrypt hashes after a successful login', async () => {
+    const bcrypt = await import('bcrypt');
+    const repo = createMockUserRepo();
+    const userId = new Types.ObjectId().toString();
+    vi.mocked(repo.findByEmailWithPassword).mockResolvedValue({
+      id: userId, name: 'Legacy User', email: 'legacy@example.com', role: 'user',
+      passwordHash: await bcrypt.hash('LongLegacyPassword'.repeat(5), 4), createdAt: new Date(),
+    });
+    const service = new AuthService(repo, testEnv);
+    await service.login({ email: 'legacy@example.com', password: 'LongLegacyPassword'.repeat(5) });
+    expect(repo.updatePasswordHash).toHaveBeenCalledWith(userId, expect.stringMatching(/^v2\$\$2[aby]\$/));
   });
 
   it('returns the same generic UnauthorizedError for unknown email and wrong password', async () => {

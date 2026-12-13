@@ -75,6 +75,9 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): EnvConfig 
   }
 
   const data = parsed.data;
+  if (data.NODE_ENV === 'production' && data.BCRYPT_ROUNDS < 10) {
+    throw new Error('Invalid environment configuration: BCRYPT_ROUNDS must be at least 10 in production');
+  }
   if (data.NODE_ENV !== 'test' && !data.MONGODB_URI) {
     throw new Error('Invalid environment configuration: MONGODB_URI is required outside test mode');
   }

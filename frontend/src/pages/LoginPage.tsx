@@ -42,8 +42,10 @@ export function LoginPage() {
     if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail)) {
       nextErrors.email = 'Please enter a valid email address.';
     }
-    if (password.length < 1 || password.length > 128) {
+    if (!password) {
       nextErrors.password = 'Password is required.';
+    } else if (password.length > 128) {
+      nextErrors.password = 'Password exceeds the supported length.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -64,18 +66,25 @@ export function LoginPage() {
 
   return (
     <PageContainer title="Sign In" description="Access your Evently account.">
-      <Card className="mx-auto max-w-md">
+      <Card className="auth-card mx-auto max-w-lg overflow-hidden border-0 p-0">
+        <div className="bg-primary px-6 py-5 text-white sm:px-8">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime">Welcome back</p>
+          <p className="mt-1 text-sm text-white/65">Your next great experience is a few clicks away.</p>
+        </div>
+        <div className="p-6 sm:p-8">
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <Input
             id="login-email"
             label="Email"
             type="email"
+            maxLength={254}
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
             error={fieldErrors.email}
             disabled={mutation.isPending}
             onChange={(e) => {
+              mutation.reset();
               setEmail(e.target.value);
               if (fieldErrors.email) {
                 setFieldErrors((prev) => ({ ...prev, email: undefined }));
@@ -85,7 +94,7 @@ export function LoginPage() {
 
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="login-password" className="text-sm font-medium text-ink">
+              <label htmlFor="login-password" className="text-xs font-bold text-muted">
                 Password
               </label>
               <button
@@ -99,20 +108,20 @@ export function LoginPage() {
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
+              maxLength={128}
               autoComplete="current-password"
               placeholder="Enter your password"
               value={password}
               disabled={mutation.isPending}
               aria-invalid={fieldErrors.password ? 'true' : undefined}
               onChange={(e) => {
+                mutation.reset();
                 setPassword(e.target.value);
                 if (fieldErrors.password) {
                   setFieldErrors((prev) => ({ ...prev, password: undefined }));
                 }
               }}
-              className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface ${
-                fieldErrors.password ? 'border-error' : 'border-ink/20'
-              }`}
+              className={`field-control ${fieldErrors.password ? 'border-error focus:border-error focus:ring-error/10' : ''}`}
             />
             {fieldErrors.password ? (
               <p role="alert" className="text-xs text-error">
@@ -141,7 +150,7 @@ export function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-ink/70">
+        <p className="mt-6 border-t border-ink/10 pt-5 text-center text-sm text-muted">
           New to Evently?{' '}
           <Link
             to="/register"
@@ -151,6 +160,7 @@ export function LoginPage() {
             Create an account
           </Link>
         </p>
+        </div>
       </Card>
     </PageContainer>
   );

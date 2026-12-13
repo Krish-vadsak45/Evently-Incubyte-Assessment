@@ -34,7 +34,7 @@ describe('Design System Components (Unit)', () => {
     await user.click(primary);
     expect(onClick).toHaveBeenCalledTimes(1);
 
-    expect(screen.getByRole('button', { name: 'Secondary' }).className).toContain('bg-ink');
+    expect(screen.getByRole('button', { name: 'Secondary' }).className).toContain('bg-lime');
     expect(screen.getByRole('button', { name: 'Outline' }).className).toContain('border');
 
     const disabledBtn = screen.getByRole('button', { name: 'Disabled' });

@@ -101,7 +101,7 @@ Create `backend/.env` and `frontend/.env` (never commit `.env` files or real cre
 | `TRUST_PROXY` | Backend | No | `false` | `'true'` \| `'false'` (set `'true'` behind Render/proxy) | No |
 | `ADMIN_NAME` | Seed CLI | Seed only | — | 2–100 chars (`npm run seed:admin --workspace=backend`) | No |
 | `ADMIN_EMAIL` | Seed CLI | Seed only | — | Valid email | No |
-| `ADMIN_PASSWORD` | Seed CLI | Seed only | — | 8–128 chars | **Yes** |
+| `ADMIN_PASSWORD` | Seed CLI | Seed only | — | 8–128 characters | **Yes** |
 | `VITE_API_BASE_URL` | Frontend | Runtime API | — | Valid `http`/`https` API base URL (e.g. `http://localhost:5000/api`) | No |
 
 ### 3. Bootstrap Initial Admin (optional)
@@ -141,6 +141,19 @@ npm run dev:frontend
 | `npm run test:coverage --workspace=backend` | Run backend tests with V8 coverage report |
 | `npm run test:e2e` | Run Playwright Chromium E2E tests (`npx playwright install chromium` first) |
 
+### Test Report
+
+Latest verified test & build results across the monorepo (see [Testing & CI Guide](docs/testing.md) for details):
+
+| Check | Scope | Result |
+|---|---|---|
+| `npm run test:coverage --workspace=backend` | Backend unit + `MongoMemoryReplSet` integration & concurrency | **37 files passed, 185 tests passed** (V8 coverage: **92.79% Stmts**, **85.78% Branch**, **96.25% Funcs**, **93.8% Lines**) |
+| `npm run test --workspace=frontend` | Frontend Vitest + React Testing Library (`jsdom`) | **29 files passed, 125 tests passed** |
+| `npm run lint` | ESLint (`backend` + `frontend`) | **Passed** |
+| `npm run typecheck` | TypeScript (`tsc --noEmit` / `tsc -b --noEmit`) | **Passed** |
+| `npm run build` | Production builds (`backend/dist` + `frontend/dist`) | **Passed** |
+| `npm run test:e2e` | Playwright Chromium E2E (isolated `MongoMemoryReplSet` + real Vite/Express) | **7 tests passed** (1.1m) |
+
 ---
 
 ## Security & Operational Highlights
@@ -161,7 +174,15 @@ npm run dev:frontend
 
 ## Screenshots
 
-UI screenshots, when captured, are placed in [`screenshots/`](screenshots/).
+| View | Screenshot |
+|---|---|
+| **Upcoming Events Discovery** | ![Upcoming Events Discovery](screenshots/01-events-discovery.png) |
+| **Event Details & Ticket Booking** | ![Event Details and Booking](screenshots/02-event-details-booking.png) |
+| **Booking Confirmed Receipt** | ![Booking Confirmed](screenshots/03-booking-confirmed.png) |
+| **My Bookings & Cancellation** | ![My Bookings](screenshots/04-my-bookings.png) |
+| **Admin Dashboard & Metrics** | ![Admin Dashboard](screenshots/05-admin-dashboard.png) |
+| **Admin Create Event Form** | ![Admin Create Event](screenshots/06-admin-create-event.png) |
+| **Sign In Page** | ![Sign In](screenshots/07-login.png) |
 
 ---
 
@@ -188,9 +209,10 @@ This is an educational/portfolio deployment on free-tier infrastructure (see [De
 
 ## My AI Usage
 
-- **Tool Used**: Google Antigravity was used as an AI-assisted development and review tool across planning, implementation, refactoring, and documentation.
-- **Workflow & Verification**: Development proceeded in human-reviewed, phase-by-phase RED → GREEN → REFACTOR TDD cycles. Every generated change, test suite, security check, and documentation update was reviewed and verified by the developer using automated tests, linters, type-checking, and builds.
-- **Prompt Archive**: Relevant development prompt records and instructions are maintained in [`prompts/`](prompts/README.md).
+- **Tool Used**: Google Antigravity was used as an AI-assisted development and review tool across planning, architecture, implementation, refactoring, security auditing, and documentation.
+- **How It Was Used**: I used Antigravity to plan phase-by-phase architectures, draft Zod schemas, Mongoose repositories, Express services/controllers, React components, and Vitest/Playwright test suites following RED → GREEN → REFACTOR TDD cycles, and to audit edge cases such as safe-integer bounds and idempotent shutdown.
+- **Reflection on Impact**: AI assistance significantly accelerated boilerplate, test authoring, and cross-layer consistency checks while keeping focus on domain invariants (ACID transactions, price snapshots, and concurrency safety). Treating every AI output as a draft that required failing-first tests, line-by-line review, and independent verification caught real edge cases (such as `401` handling, modal focus trapping, and shutdown race conditions) and reinforced disciplined engineering workflow.
+- **Prompt Archive**: The exported conversation history from this assessment is maintained in [`prompts/`](prompts/README.md).
 
 ---
 

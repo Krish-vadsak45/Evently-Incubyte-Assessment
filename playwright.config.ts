@@ -33,7 +33,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npm run dev --workspace=frontend -- --host 127.0.0.1 --port ${E2E_CONFIG.frontendPort} --strictPort`,
+      command: `npm run dev --workspace=frontend -- --host 127.0.0.1 --port ${E2E_CONFIG.frontendPort} --strictPort --bypass-lock`,
       url: E2E_CONFIG.frontendOrigin,
       reuseExistingServer: false,
       timeout: 60_000,

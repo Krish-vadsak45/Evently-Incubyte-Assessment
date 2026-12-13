@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { cn } from '../lib/utils.ts';
 
 export interface CardProps {
   title?: string;
@@ -8,9 +9,7 @@ export interface CardProps {
 
 export function Card({ title, children, className = '' }: CardProps) {
   return (
-    <div
-      className={`rounded-xl border border-ink/10 bg-white p-5 shadow-xs sm:p-6 ${className}`.trim()}
-    >
+    <div className={cn('surface-panel p-5 sm:p-6', className)}>
       {title ? <h2 className="mb-3 text-lg font-semibold text-ink">{title}</h2> : null}
       {children}
     </div>

@@ -20,7 +20,8 @@
     "test": "npm run test --workspaces --if-present",
     "test:backend": "npm run test --workspace=backend",
     "test:frontend": "npm run test --workspace=frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed:dummy-admin": "npm run seed:dummy-admin --workspace=backend"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

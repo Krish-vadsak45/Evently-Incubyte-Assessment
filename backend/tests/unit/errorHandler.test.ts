@@ -137,6 +137,14 @@ describe('errorHandler middleware (Unit)', () => {
     });
   });
 
+  it('maps oversized JSON payload errors to 413 without leaking parser details', () => {
+    const handler = createErrorHandler(testEnv);
+    const { res, status, json } = createMockRes();
+    handler(Object.assign(new Error('body too large'), { status: 413, type: 'entity.too.large' }), {} as Request, res, vi.fn() as unknown as NextFunction);
+    expect(status).toHaveBeenCalledWith(413);
+    expect(json).toHaveBeenCalledWith({ success: false, error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds the 16 KB limit' } });
+  });
+
   it('maps generic Error to 500 INTERNAL_SERVER_ERROR without leaking internal message in production', () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const handler = createErrorHandler(prodEnv);

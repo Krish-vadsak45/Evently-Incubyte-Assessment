@@ -38,8 +38,22 @@ function parseStrictDate(val: unknown): unknown {
   if (val instanceof Date) {
     return val;
   }
-  if (typeof val === 'string' && val.trim().length > 0) {
-    return new Date(val);
+  if (typeof val === 'string') {
+    const value = val.trim();
+    if (!value) return value;
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const dateTime = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.exec(value);
+    const match = dateOnly ?? dateTime;
+    if (!match) return new Date(Number.NaN);
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const calendarDate = new Date(0);
+    calendarDate.setUTCFullYear(year, month - 1, day);
+    if (month < 1 || month > 12 || day < 1 || calendarDate.getUTCMonth() !== month - 1 || calendarDate.getUTCDate() !== day) {
+      return new Date(Number.NaN);
+    }
+    return new Date(value);
   }
   return val;
 }
@@ -61,21 +75,30 @@ const categorySchema = z
     'Category must be one of concert, conference, sports, theatre, workshop, or other',
   );
 
-const validDateSchema = z.preprocess(
-  parseStrictDate,
+const validDateTimeSchema = z.preprocess(
+  (val) => typeof val === 'string' && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(val.trim())
+    ? new Date(Number.NaN)
+    : parseStrictDate(val),
   z.date({ error: 'Invalid ISO date/time value' }).refine(
     (d) => !Number.isNaN(d.getTime()),
     'Invalid date/time value',
   ),
 );
 
-const optionalQueryDateSchema = z.preprocess(
-  (val) => (val === undefined || val === '' ? undefined : parseStrictDate(val)),
-  z
-    .date({ error: 'Invalid date value' })
-    .refine((d) => !Number.isNaN(d.getTime()), 'Invalid date value')
-    .optional(),
-);
+function optionalQueryDateSchema(endOfDay = false) {
+  return z.preprocess(
+    (val) => {
+      if (val === undefined || (typeof val === 'string' && val.trim() === '')) return undefined;
+      const isDateOnly = typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
+      const parsed = parseStrictDate(val);
+      if (endOfDay && isDateOnly && parsed instanceof Date && !Number.isNaN(parsed.getTime())) {
+        parsed.setUTCHours(23, 59, 59, 999);
+      }
+      return parsed;
+    },
+    z.date({ error: 'Invalid date value' }).refine((date) => !Number.isNaN(date.getTime()), 'Invalid date value').optional(),
+  );
+}
 
 export const eventIdParamSchema = z.object({
   id: z.string().trim().refine((val) => Types.ObjectId.isValid(val), 'Invalid event ID format'),
@@ -105,7 +128,7 @@ export const createEventSchema = z.object({
     .min(2, 'Venue must be at least 2 characters')
     .max(150, 'Venue must not exceed 150 characters'),
   category: categorySchema,
-  dateTime: validDateSchema,
+  dateTime: validDateTimeSchema,
   ticketPrice: inrPriceSchema,
   seatsAvailable: z
     .number({ error: 'seatsAvailable must be a number' })
@@ -129,7 +152,7 @@ export const addSeatsSchema = z.object({
 });
 
 const paginationAndSortShape = {
-  page: z.coerce.number().int('page must be an integer').min(1, 'page must be >= 1').default(1),
+  page: z.coerce.number().int('page must be an integer').min(1, 'page must be >= 1').refine(Number.isSafeInteger, 'page must be a safe integer').default(1),
   limit: z.coerce
     .number()
     .int('limit must be an integer')
@@ -140,7 +163,10 @@ const paginationAndSortShape = {
   sortOrder: z.enum(SORT_ORDERS).default('asc'),
 };
 
-export const listEventsQuerySchema = z.object(paginationAndSortShape);
+const isReasonableOffset = (data: { page: number; limit: number }) => (data.page - 1) * data.limit <= 1_000_000;
+export const listEventsQuerySchema = z.object(paginationAndSortShape).refine(isReasonableOffset, {
+  message: 'Requested page is too far into the result set', path: ['page'],
+});
 
 const optionalTrimmedText = z.preprocess(
   (val) => (typeof val === 'string' && val.trim().length === 0 ? undefined : val),
@@ -162,12 +188,16 @@ export const searchEventsQuerySchema = z
       (val) => (typeof val === 'string' && val.trim().length === 0 ? undefined : val),
       categorySchema.optional(),
     ),
-    startDate: optionalQueryDateSchema,
-    endDate: optionalQueryDateSchema,
+    startDate: optionalQueryDateSchema(),
+    endDate: optionalQueryDateSchema(true),
     minPrice: optionalQueryPriceSchema,
     maxPrice: optionalQueryPriceSchema,
     includePast: includePastSchema,
   })
+  .refine(
+    isReasonableOffset,
+    { message: 'Requested page is too far into the result set', path: ['page'] },
+  )
   .refine(
     (data) =>
       data.minPrice === undefined ||

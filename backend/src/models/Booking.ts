@@ -86,7 +86,9 @@ const bookingSchema = new Schema<IBooking>(
   },
 );
 
-bookingSchema.index({ userId: 1, bookingDate: -1 });
+bookingSchema.index({ userId: 1, bookingDate: -1, _id: -1 });
+bookingSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+bookingSchema.index({ userId: 1, totalPricePaise: -1, _id: -1 });
 bookingSchema.index({ eventId: 1, status: 1 });
 
 export const Booking: Model<IBooking> =

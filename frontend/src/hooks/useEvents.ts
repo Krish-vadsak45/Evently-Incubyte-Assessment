@@ -30,11 +30,12 @@ export const eventKeys = {
   detail: (id: string) => [...eventKeys.details(), id] as const,
 };
 
-export function useEventsQuery(params: EventSearchQuery) {
+export function useEventsQuery(params: EventSearchQuery, enabled = true) {
   const normalized = normalizeEventQuery(params);
 
   return useQuery({
     queryKey: eventKeys.list(normalized),
+    enabled,
     queryFn: ({ signal }) =>
       hasActiveDiscoveryFilters(normalized)
         ? searchEvents(normalized, signal)

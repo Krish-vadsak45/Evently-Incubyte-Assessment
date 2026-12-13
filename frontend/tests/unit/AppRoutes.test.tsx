@@ -55,11 +55,11 @@ describe('AppRoutes & Provider Composition (Unit)', () => {
 
   it('redirects / to /events and renders public placeholder routes', () => {
     const { unmount } = renderAt('/');
-    expect(screen.getByRole('heading', { name: /events/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /make room for/i })).toBeInTheDocument();
     unmount();
 
     const detail = renderAt('/events/evt-123');
-    expect(screen.getByRole('heading', { name: /event details/i })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
     detail.unmount();
 
     const login = renderAt('/login');
@@ -81,11 +81,11 @@ describe('AppRoutes & Provider Composition (Unit)', () => {
     authBookings.unmount();
 
     const authLogin = renderAt('/login');
-    expect(screen.getByRole('heading', { name: /events/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /make room for/i })).toBeInTheDocument();
     authLogin.unmount();
 
     renderAt('/register');
-    expect(screen.getByRole('heading', { name: /events/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /make room for/i })).toBeInTheDocument();
   });
 
   it('enforces AdminRoute for /admin and renders 404 for unknown routes', () => {
@@ -150,6 +150,6 @@ describe('AppRoutes & Provider Composition (Unit)', () => {
         </AppProviders>
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /make room for/i })).toBeInTheDocument();
   });
 });

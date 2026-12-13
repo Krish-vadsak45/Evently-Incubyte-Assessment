@@ -21,6 +21,7 @@ describe('Auth & Role Authorization Middleware (Unit)', () => {
       findByEmailWithPassword: vi.fn(),
       findById: vi.fn(),
       createUser: vi.fn(),
+      updatePasswordHash: vi.fn(),
     };
   }
 

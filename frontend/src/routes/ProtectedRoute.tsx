@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { LoadingState } from '../components/LoadingState.tsx';
 import { useAuth } from '../hooks/useAuth.ts';
 
 export function ProtectedRoute() {
@@ -6,11 +7,7 @@ export function ProtectedRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div role="status" aria-live="polite" className="p-8 text-center text-ink">
-        Checking session...
-      </div>
-    );
+    return <LoadingState variant="auth" message="Checking your session..." />;
   }
 
   if (!isAuthenticated) {

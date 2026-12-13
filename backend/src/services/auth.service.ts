@@ -2,7 +2,7 @@ import { EnvConfig } from '../config/env.js';
 import { ConflictError, UnauthorizedError } from '../errors/AppError.js';
 import { IUserRepository, PublicUserRecord } from '../repositories/user.repository.js';
 import { signAccessToken } from '../utils/jwt.js';
-import { hashPassword, verifyPassword } from '../utils/password.js';
+import { hashPassword, isVersionedPasswordHash, verifyPassword } from '../utils/password.js';
 import { LoginInput, RegisterInput } from '../validators/auth.validator.js';
 
 export interface AuthResult {
@@ -53,6 +53,11 @@ export class AuthService {
     const isPasswordValid = await verifyPassword(input.password, userRecord.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
+    }
+
+    if (!isVersionedPasswordHash(userRecord.passwordHash)) {
+      const upgradedHash = await hashPassword(input.password, this.env.bcryptRounds);
+      await this.userRepository.updatePasswordHash(userRecord.id, upgradedHash);
     }
 
     const user: PublicUserRecord = {

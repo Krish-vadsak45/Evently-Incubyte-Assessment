@@ -26,6 +26,7 @@ export interface IUserRepository {
   findByEmailWithPassword(email: string): Promise<UserWithPasswordRecord | null>;
   findById(id: string): Promise<PublicUserRecord | null>;
   createUser(input: CreateUserInput): Promise<PublicUserRecord>;
+  updatePasswordHash(id: string, passwordHash: string): Promise<void>;
 }
 
 function toPublicUserRecord(doc: UserDocument): PublicUserRecord {
@@ -76,5 +77,9 @@ export class MongooseUserRepository implements IUserRepository {
       }
       throw err;
     }
+  }
+
+  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    await User.updateOne({ _id: id }, { $set: { passwordHash } });
   }
 }

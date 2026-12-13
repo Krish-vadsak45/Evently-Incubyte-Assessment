@@ -62,7 +62,7 @@ export interface IEventRepository {
     options: EventQueryOptions,
   ): Promise<{ items: EventRecord[]; totalItems: number }>;
   updateById(id: string, input: UpdateEventPersistenceInput): Promise<EventRecord | null>;
-  deleteById(id: string): Promise<boolean>;
+  deleteById(id: string, session?: TransactionSession): Promise<boolean>;
   reserveSeats(
     eventId: string,
     tickets: number,
@@ -228,8 +228,8 @@ export class MongooseEventRepository implements IEventRepository {
     }
   }
 
-  async deleteById(id: string): Promise<boolean> {
-    const deleted = await Event.findByIdAndDelete(id);
+  async deleteById(id: string, session?: TransactionSession): Promise<boolean> {
+    const deleted = await Event.findByIdAndDelete(id, session ? { session: session as ClientSession } : {});
     return deleted !== null;
   }
 
@@ -290,7 +290,7 @@ export class MongooseEventRepository implements IEventRepository {
     session?: TransactionSession,
   ): Promise<EventRecord | null> {
     const updated = await Event.findOneAndUpdate(
-      { _id: eventId },
+      { _id: eventId, seatsAvailable: { $lte: Number.MAX_SAFE_INTEGER - seats } },
       { $inc: { seatsAvailable: seats } },
       {
         returnDocument: 'after',

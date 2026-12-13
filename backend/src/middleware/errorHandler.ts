@@ -10,6 +10,18 @@ function isMalformedJsonError(err: unknown): boolean {
 
 export function createErrorHandler(env: EnvConfig) {
   return (err: unknown, _req: Request, res: Response, _next: NextFunction): void => {
+    if (typeof err === 'object' && err !== null) {
+      const parserStatus = 'status' in err ? err.status : undefined;
+      const parserStatusCode = 'statusCode' in err ? err.statusCode : undefined;
+      if (parserStatus === 413 || parserStatusCode === 413) {
+        res.status(413).json({
+          success: false,
+          error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds the 16 KB limit' },
+        });
+        return;
+      }
+    }
+
     if (err instanceof AppError) {
       res.status(err.statusCode).json({
         success: false,

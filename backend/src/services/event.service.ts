@@ -1,4 +1,5 @@
 import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError.js';
+import { ITransactionRunner } from '../config/transaction.js';
 import { IBookingRepository } from '../repositories/booking.repository.js';
 import {
   EventQueryFilter,
@@ -34,6 +35,7 @@ export class EventService {
     private readonly eventRepository: IEventRepository,
     private readonly bookingRepository: IBookingRepository,
     private readonly nowProvider: () => Date = () => new Date(),
+    private readonly transactionRunner?: ITransactionRunner,
   ) {}
 
   async createEvent(input: CreateEventInput): Promise<EventRecord> {
@@ -156,23 +158,41 @@ export class EventService {
   }
 
   async deleteEvent(id: string): Promise<void> {
-    await this.getEventById(id);
+    const deleteWithinSession = async (session?: unknown) => {
+      const existing = session
+        ? await this.eventRepository.findById(id, session)
+        : await this.eventRepository.findById(id);
+      if (!existing) throw new NotFoundError('Event not found');
+      const hasBookings = session
+        ? await this.bookingRepository.existsForEvent(id, session)
+        : await this.bookingRepository.existsForEvent(id);
+      if (hasBookings) {
+        throw new ConflictError('Cannot delete event with existing booking history');
+      }
+      const deleted = session
+        ? await this.eventRepository.deleteById(id, session)
+        : await this.eventRepository.deleteById(id);
+      if (!deleted) {
+        throw new NotFoundError('Event not found');
+      }
+    };
 
-    const hasAnyBookings = await this.bookingRepository.existsForEvent(id);
-    if (hasAnyBookings) {
-      throw new ConflictError('Cannot delete event with existing booking history');
-    }
-
-    const deleted = await this.eventRepository.deleteById(id);
-    if (!deleted) {
-      throw new NotFoundError('Event not found');
+    if (this.transactionRunner) {
+      await this.transactionRunner.runInTransaction((session) => deleteWithinSession(session));
+    } else {
+      await deleteWithinSession();
     }
   }
 
   async addSeats(id: string, seats: number): Promise<EventRecord> {
+    if (!Number.isSafeInteger(seats) || seats < 1) {
+      throw new BadRequestError('Seats must be a positive safe integer');
+    }
     const updated = await this.eventRepository.addSeats(id, seats);
     if (!updated) {
-      throw new NotFoundError('Event not found');
+      const existing = await this.eventRepository.findById(id);
+      if (!existing) throw new NotFoundError('Event not found');
+      throw new ConflictError('Available seat total exceeds the maximum safe integer');
     }
     return updated;
   }

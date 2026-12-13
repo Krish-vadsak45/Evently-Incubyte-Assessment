@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as eventsApi from '../../src/api/events.api.js';
 import { EventsPage } from '../../src/pages/EventsPage.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import { Event, PaginatedEventsResponse } from '../../src/types/event.js';
 
 function makeEvent(overrides: Partial<Event> = {}): Event {
@@ -158,7 +159,7 @@ describe('EventsPage (Unit)', () => {
 
     expect(await screen.findByText(/page 2 of 3/i)).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
+    await chooseSelectOption(user, /category/i, /concert/i);
 
     await waitFor(() =>
       expect(searchSpy).toHaveBeenCalledWith(
@@ -186,8 +187,8 @@ describe('EventsPage (Unit)', () => {
       ),
     );
 
-    await user.selectOptions(screen.getByLabelText(/sort by/i), 'ticketPrice');
-    await user.selectOptions(screen.getByLabelText(/order/i), 'desc');
+    await chooseSelectOption(user, /sort by/i, /ticket price/i);
+    await chooseSelectOption(user, /order/i, /descending/i);
 
     await waitFor(() =>
       expect(searchSpy).toHaveBeenLastCalledWith(

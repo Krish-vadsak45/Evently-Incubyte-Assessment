@@ -35,7 +35,7 @@ const optionalBookingStatusSchema = z.preprocess(
 );
 
 export const listMyBookingsQuerySchema = z.object({
-  page: z.coerce.number().int('page must be an integer').min(1, 'page must be >= 1').default(1),
+  page: z.coerce.number().int('page must be an integer').min(1, 'page must be >= 1').refine(Number.isSafeInteger, 'page must be a safe integer').default(1),
   limit: z.coerce
     .number()
     .int('limit must be an integer')
@@ -45,6 +45,8 @@ export const listMyBookingsQuerySchema = z.object({
   sortBy: z.enum(BOOKING_SORT_FIELDS).default('bookingDate'),
   sortOrder: z.enum(BOOKING_SORT_ORDERS).default('desc'),
   status: optionalBookingStatusSchema,
+}).refine((data) => (data.page - 1) * data.limit <= 1_000_000, {
+  message: 'Requested page is too far into the result set', path: ['page'],
 });
 
 export type BookingIdParam = z.infer<typeof bookingIdParamSchema>;

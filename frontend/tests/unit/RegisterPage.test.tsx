@@ -66,7 +66,7 @@ describe('RegisterPage (Unit)', () => {
     expect(registerSpy).not.toHaveBeenCalled();
     expect(screen.getByText(/at least 2 characters/i)).toBeInTheDocument();
     expect(screen.getByText(/valid email/i)).toBeInTheDocument();
-    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.getByText(/8–128 characters/i)).toBeInTheDocument();
   });
 
   it('displays 409 duplicate email error while preserving inputs, then registers and redirects', async () => {

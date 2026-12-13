@@ -7,6 +7,7 @@ import * as bookingsApi from '../../src/api/bookings.api.js';
 import { ApiError } from '../../src/api/client.js';
 import * as useAuthModule from '../../src/hooks/useAuth.js';
 import { MyBookingsPage } from '../../src/pages/MyBookingsPage.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import {
   BookingWithEvent,
   CancelBookingResponse,
@@ -169,23 +170,40 @@ describe('MyBookingsPage (Unit)', () => {
 
   it('filters by status, sorts, paginates, and syncs on browser Back navigation', async () => {
     const user = userEvent.setup();
+    const baseEvent = {
+      id: 'evt-1',
+      eventCode: 'EVT-1',
+      name: 'Indie Concert 2027',
+      venue: 'Bengaluru Arena',
+      category: 'concert' as const,
+      dateTime: '2027-09-20T18:00:00.000Z',
+      ticketPrice: 500,
+      ticketPricePaise: 50000,
+      seatsAvailable: 15,
+    };
     const getSpy = vi
       .spyOn(bookingsApi, 'getMyBookings')
-      .mockResolvedValueOnce(makePaginated([makeBooking({ id: 'bk-p1' })], 1, 2))
-      .mockResolvedValueOnce(makePaginated([makeBooking({ id: 'bk-p2' })], 2, 2))
-      .mockResolvedValueOnce(makePaginated([makeBooking({ id: 'bk-p1' })], 1, 2))
+      .mockResolvedValueOnce(
+        makePaginated([makeBooking({ id: 'bk-p1', event: { ...baseEvent, name: 'Page 1 Concert' } })], 1, 2),
+      )
+      .mockResolvedValueOnce(
+        makePaginated([makeBooking({ id: 'bk-p2', event: { ...baseEvent, name: 'Page 2 Concert' } })], 2, 2),
+      )
+      .mockResolvedValueOnce(
+        makePaginated([makeBooking({ id: 'bk-p1', event: { ...baseEvent, name: 'Page 1 Concert' } })], 1, 2),
+      )
       .mockResolvedValueOnce(makePaginated([makeBooking({ id: 'bk-filt', status: 'confirmed' })], 1, 1));
 
     renderMyBookings('/bookings');
-    expect(await screen.findByText('bk-p1')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1 Concert')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /next/i }));
-    expect(await screen.findByText('bk-p2')).toBeInTheDocument();
+    expect(await screen.findByText('Page 2 Concert')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Go Back' }));
-    expect(await screen.findByText('bk-p1')).toBeInTheDocument();
+    expect(await screen.findByText('Page 1 Concert')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText(/status/i), 'confirmed');
+    await chooseSelectOption(user, /status/i, /confirmed/i);
     await waitFor(() =>
       expect(getSpy).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: 'confirmed', page: 1 }),
@@ -217,7 +235,7 @@ describe('MyBookingsPage (Unit)', () => {
     );
 
     renderMyBookings();
-    expect(await screen.findByText('bk-10')).toBeInTheDocument();
+    expect(await screen.findByText('Indie Concert 2027')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /cancel booking/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -271,7 +289,7 @@ describe('MyBookingsPage (Unit)', () => {
       .mockRejectedValueOnce(new ApiError('Unable to reach server', 0, 'NETWORK_ERROR'));
 
     renderMyBookings();
-    expect(await screen.findByText('bk-err')).toBeInTheDocument();
+    expect(await screen.findByText('Indie Concert 2027')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /cancel booking/i }));
     await user.click(screen.getByRole('button', { name: 'Confirm Cancellation' }));

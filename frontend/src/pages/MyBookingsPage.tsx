@@ -7,6 +7,7 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorState } from '../components/ErrorState.tsx';
 import { LoadingState } from '../components/LoadingState.tsx';
 import { PageContainer } from '../components/PageContainer.tsx';
+import { SelectField } from '../components/SelectField.tsx';
 import { Pagination } from '../components/Pagination.tsx';
 import { BookingCard } from '../features/bookings/BookingCard.tsx';
 import { useCancelBookingMutation, useMyBookingsQuery } from '../hooks/useBookings.ts';
@@ -26,7 +27,7 @@ const DEFAULT_LIMIT = 10;
 function parsePositiveInt(raw: string | null, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 ? parsed : fallback;
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : fallback;
 }
 
 function getCancellationErrorMessage(error: unknown): string {
@@ -151,54 +152,17 @@ export function MyBookingsPage() {
       description="Review your ticket reservations, historical price snapshots, and cancellations."
     >
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 rounded-xl border border-ink/10 bg-white p-4 shadow-xs sm:flex-row sm:items-end sm:justify-between">
+        <div className="surface-panel flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
+          <div className="mb-1 sm:hidden">
+            <h2 className="text-sm font-bold text-ink">Filter reservations</h2>
+            <p className="mt-0.5 text-xs text-muted">Keep track of upcoming and past plans.</p>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="bookings-status" className="text-sm font-medium text-ink">
-                Status
-              </label>
-              <select
-                id="bookings-status"
-                value={status ?? ''}
-                onChange={(e) => handleStatusChange(e.target.value)}
-                className="rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-              >
-                <option value="">All bookings</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
+            <SelectField id="bookings-status" label="Status" value={status ?? ''} options={[{ value: '', label: 'All bookings' }, { value: 'confirmed', label: 'Confirmed' }, { value: 'cancelled', label: 'Cancelled' }]} onValueChange={handleStatusChange} />
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="bookings-sort-by" className="text-sm font-medium text-ink">
-                Sort by
-              </label>
-              <select
-                id="bookings-sort-by"
-                value={sortBy}
-                onChange={(e) => handleSortChange('sortBy', e.target.value)}
-                className="rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-              >
-                <option value="bookingDate">Booking date</option>
-                <option value="totalPrice">Total price</option>
-                <option value="createdAt">Created time</option>
-              </select>
-            </div>
+            <SelectField id="bookings-sort-by" label="Sort by" value={sortBy} options={[{ value: 'bookingDate', label: 'Booking date' }, { value: 'totalPrice', label: 'Total price' }, { value: 'createdAt', label: 'Created time' }]} onValueChange={(value) => handleSortChange('sortBy', value)} />
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="bookings-sort-order" className="text-sm font-medium text-ink">
-                Order
-              </label>
-              <select
-                id="bookings-sort-order"
-                value={sortOrder}
-                onChange={(e) => handleSortChange('sortOrder', e.target.value)}
-                className="rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-              >
-                <option value="desc">Newest / Highest first</option>
-                <option value="asc">Oldest / Lowest first</option>
-              </select>
-            </div>
+            <SelectField id="bookings-sort-order" label="Order" value={sortOrder} options={[{ value: 'desc', label: 'Newest / Highest first' }, { value: 'asc', label: 'Oldest / Lowest first' }]} onValueChange={(value) => handleSortChange('sortOrder', value)} />
           </div>
 
           {isFetching && !isLoading ? (
@@ -217,8 +181,8 @@ export function MyBookingsPage() {
           </div>
         ) : null}
 
-        {isLoading ? (
-          <LoadingState message="Loading your bookings..." />
+        {isLoading || isFetching ? (
+          <LoadingState variant="bookings" message="Loading your bookings..." />
         ) : isError ? (
           <ErrorState
             title="Unable to load bookings"

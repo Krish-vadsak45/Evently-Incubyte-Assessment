@@ -1,4 +1,5 @@
 import { InputHTMLAttributes, useId } from 'react';
+import { cn } from '../lib/utils.ts';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -19,15 +20,13 @@ export function Input({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-ink">
+      <label htmlFor={inputId} className="text-xs font-bold text-muted">
         {label}
       </label>
       <input
         id={inputId}
-        aria-invalid={error ? 'true' : undefined}
-        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-surface ${
-          error ? 'border-error' : 'border-ink/20'
-        } ${className}`.trim()}
+        aria-invalid={error ? true : undefined}
+        className={cn('field-control', error && 'border-error focus:border-error focus:ring-error/10', className)}
         {...props}
       />
       {error ? (

@@ -10,6 +10,8 @@ import { Input } from '../components/Input.tsx';
 import { LoadingState } from '../components/LoadingState.tsx';
 import { PageContainer } from '../components/PageContainer.tsx';
 import { Pagination } from '../components/Pagination.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
+import { SelectField } from '../components/SelectField.tsx';
 import { AddSeatsModal } from '../features/admin/AddSeatsModal.tsx';
 import { AdminEventsTable } from '../features/admin/AdminEventsTable.tsx';
 import {
@@ -47,7 +49,7 @@ const DEFAULT_LIMIT = 10;
 function parsePositiveInt(raw: string | null, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 ? parsed : fallback;
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : fallback;
 }
 
 function getActionErrorMessage(error: unknown, fallback: string): string {
@@ -214,112 +216,71 @@ export function AdminDashboardPage() {
         <div className="flex justify-end">
           <Link
             to="/admin/events/new"
-            className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            Create Event
+            <span className="text-lg leading-none text-lime">+</span> Create Event
           </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Card>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink/60">Total Events</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-ink">
-              {metrics.isLoading
-                ? '...'
+          <Card className="relative overflow-hidden border-0 border-t-4 border-t-primary">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted">Total Events</p>
+            <div className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-ink">
+              {metrics.isLoading || metrics.isFetching
+                ? <Skeleton className="mt-3 h-9 w-20" />
                 : metrics.totalError || metrics.totalEvents === undefined
                   ? 'Unavailable'
                   : metrics.totalEvents}
-            </p>
+            </div>
           </Card>
 
-          <Card>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink/60">
+          <Card className="border-0 border-t-4 border-t-lime">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted">
               Upcoming Events
             </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-ink">
-              {metrics.isLoading
-                ? '...'
+            <div className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-ink">
+              {metrics.isLoading || metrics.isFetching
+                ? <Skeleton className="mt-3 h-9 w-20" />
                 : metrics.upcomingError || metrics.upcomingEvents === undefined
                   ? 'Unavailable'
                   : metrics.upcomingEvents}
-            </p>
+            </div>
           </Card>
 
-          <Card>
-            <p className="text-xs font-medium uppercase tracking-wide text-ink/60">Past Events</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-ink">
-              {metrics.isLoading
-                ? '...'
+          <Card className="border-0 border-t-4 border-t-amber-accent">
+            <p className="text-xs font-bold uppercase tracking-[0.15em] text-muted">Past Events</p>
+            <div className="mt-3 text-3xl font-extrabold tabular-nums tracking-tight text-ink">
+              {metrics.isLoading || metrics.isFetching
+                ? <Skeleton className="mt-3 h-9 w-20" />
                 : metrics.isError || metrics.pastEvents === undefined
                   ? 'Unavailable'
                   : metrics.pastEvents}
-            </p>
+            </div>
           </Card>
         </div>
 
-        <div className="rounded-xl border border-ink/10 bg-white p-4 shadow-xs sm:p-5">
+        <div className="surface-panel p-4 sm:p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-bold text-ink">Manage your calendar</h2>
+            <p className="mt-0.5 text-xs text-muted">Search, sort, and review event inventory.</p>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Input
               id="admin-events-search"
               label="Search events"
               type="search"
+              maxLength={150}
               placeholder="Search by name or venue..."
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
             />
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="admin-events-category" className="text-sm font-medium text-ink">
-                Category
-              </label>
-              <select
-                id="admin-events-category"
-                value={category ?? ''}
-                onChange={(e) => updateParam('category', e.target.value)}
-                className="w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-              >
-                <option value="">All categories</option>
-                <option value="concert">Concert</option>
-                <option value="conference">Conference</option>
-                <option value="sports">Sports</option>
-                <option value="theatre">Theatre</option>
-                <option value="workshop">Workshop</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
+            <SelectField id="admin-events-category" label="Category" value={category ?? ''} options={[{ value: '', label: 'All categories' }, { value: 'concert', label: 'Concert' }, { value: 'conference', label: 'Conference' }, { value: 'sports', label: 'Sports' }, { value: 'theatre', label: 'Theatre' }, { value: 'workshop', label: 'Workshop' }, { value: 'other', label: 'Other' }]} onValueChange={(value) => updateParam('category', value)} />
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="admin-events-sort-by" className="text-sm font-medium text-ink">
-                  Sort by
-                </label>
-                <select
-                  id="admin-events-sort-by"
-                  value={sortBy}
-                  onChange={(e) => updateParam('sortBy', e.target.value)}
-                  className="w-full rounded-lg border border-ink/20 bg-white px-2.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-                >
-                  <option value="dateTime">Date &amp; time</option>
-                  <option value="ticketPrice">Ticket price</option>
-                  <option value="name">Event name</option>
-                  <option value="createdAt">Created time</option>
-                </select>
-              </div>
+              <SelectField id="admin-events-sort-by" label="Sort by" value={sortBy} options={[{ value: 'dateTime', label: 'Date & time' }, { value: 'ticketPrice', label: 'Ticket price' }, { value: 'name', label: 'Event name' }, { value: 'createdAt', label: 'Created time' }]} onValueChange={(value) => updateParam('sortBy', value)} />
 
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="admin-events-sort-order" className="text-sm font-medium text-ink">
-                  Order
-                </label>
-                <select
-                  id="admin-events-sort-order"
-                  value={sortOrder}
-                  onChange={(e) => updateParam('sortOrder', e.target.value)}
-                  className="w-full rounded-lg border border-ink/20 bg-white px-2.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-                >
-                  <option value="asc">Ascending</option>
-                  <option value="desc">Descending</option>
-                </select>
-              </div>
+              <SelectField id="admin-events-sort-order" label="Order" value={sortOrder} options={[{ value: 'asc', label: 'Ascending' }, { value: 'desc', label: 'Descending' }]} onValueChange={(value) => updateParam('sortOrder', value)} />
             </div>
 
             <div className="flex items-end justify-between gap-2 pb-1">
@@ -349,14 +310,8 @@ export function AdminDashboardPage() {
           </div>
         ) : null}
 
-        {isFetching && !isLoading ? (
-          <p className="text-xs font-medium text-primary" aria-live="polite">
-            Updating events...
-          </p>
-        ) : null}
-
-        {isLoading ? (
-          <LoadingState message="Loading admin events..." />
+        {isLoading || isFetching ? (
+          <LoadingState variant="admin" message="Loading admin events..." />
         ) : isError ? (
           <ErrorState
             title="Unable to load admin events"

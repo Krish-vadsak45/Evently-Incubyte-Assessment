@@ -49,6 +49,8 @@ describe('Event Zod Validators', () => {
       expect(() =>
         createEventSchema.parse({ ...validEventBody, dateTime: 'not-a-date' }),
       ).toThrow();
+      expect(() => createEventSchema.parse({ ...validEventBody, dateTime: '2027-02-30T12:00:00.000Z' })).toThrow();
+      expect(() => createEventSchema.parse({ ...validEventBody, dateTime: '2027-07-15T13:30' })).toThrow();
       expect(() => createEventSchema.parse({ ...validEventBody, ticketPrice: 99.999 })).toThrow();
       expect(() => createEventSchema.parse({ ...validEventBody, ticketPrice: -10 })).toThrow();
       expect(() => createEventSchema.parse({ ...validEventBody, seatsAvailable: 2.5 })).toThrow();
@@ -93,6 +95,8 @@ describe('Event Zod Validators', () => {
       expect(() => listEventsQuerySchema.parse({ page: 'abc' })).toThrow();
       expect(() => listEventsQuerySchema.parse({ sortBy: 'passwordHash' })).toThrow();
       expect(() => listEventsQuerySchema.parse({ sortOrder: 'random' })).toThrow();
+      expect(() => listEventsQuerySchema.parse({ page: '9007199254740992' })).toThrow();
+      expect(() => listEventsQuerySchema.parse({ page: '100002', limit: '10' })).toThrow(/too far/i);
     });
   });
 
@@ -115,6 +119,7 @@ describe('Event Zod Validators', () => {
       expect(parsed.category).toBe('conference');
       expect(parsed.startDate).toBeInstanceOf(Date);
       expect(parsed.endDate).toBeInstanceOf(Date);
+      expect(parsed.endDate?.toISOString()).toBe('2027-12-31T23:59:59.000Z');
       expect(parsed.minPrice).toBe(500);
       expect(parsed.maxPrice).toBe(2500.5);
       expect(parsed.includePast).toBe(false);
@@ -137,6 +142,12 @@ describe('Event Zod Validators', () => {
       expect(() => searchEventsQuerySchema.parse({ minPrice: '12.345' })).toThrow();
       expect(() => searchEventsQuerySchema.parse({ minPrice: 'abc' })).toThrow();
       expect(() => searchEventsQuerySchema.parse({ includePast: 'yes' })).toThrow();
+      expect(() => searchEventsQuerySchema.parse({ startDate: '2027-02-30' })).toThrow();
+    });
+
+    it('treats a date-only endDate as the end of that calendar day', () => {
+      const parsed = searchEventsQuerySchema.parse({ endDate: '2027-12-31' });
+      expect(parsed.endDate?.toISOString()).toBe('2027-12-31T23:59:59.999Z');
     });
   });
 

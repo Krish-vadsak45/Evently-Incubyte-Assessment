@@ -54,7 +54,9 @@ describe('Booking Model (Schema & Serialization)', () => {
 
   it('defines only the required non-redundant schema indexes', () => {
     const indexSpecs = Booking.schema.indexes().map(([fields]) => fields);
-    expect(indexSpecs).toContainEqual({ userId: 1, bookingDate: -1 });
+    expect(indexSpecs).toContainEqual({ userId: 1, bookingDate: -1, _id: -1 });
+    expect(indexSpecs).toContainEqual({ userId: 1, createdAt: -1, _id: -1 });
+    expect(indexSpecs).toContainEqual({ userId: 1, totalPricePaise: -1, _id: -1 });
     expect(indexSpecs).toContainEqual({ eventId: 1, status: 1 });
     expect(indexSpecs).not.toContainEqual({ _id: 1, userId: 1, status: 1 });
   });

@@ -1,5 +1,6 @@
 import { Button } from '../../components/Button.tsx';
 import { Input } from '../../components/Input.tsx';
+import { SelectField } from '../../components/SelectField.tsx';
 import { EventCategory, EventSortField, SortOrder } from '../../types/event.ts';
 
 const CATEGORY_OPTIONS: Array<{ value: '' | EventCategory; label: string }> = [
@@ -20,6 +21,7 @@ const SORT_BY_OPTIONS: Array<{ value: EventSortField; label: string }> = [
 ];
 
 export type FilterFieldName =
+  | 'q'
   | 'category'
   | 'minPrice'
   | 'maxPrice'
@@ -38,6 +40,7 @@ export interface EventFiltersBarProps {
   sortBy: EventSortField;
   sortOrder: SortOrder;
   hasActiveFilters: boolean;
+  validationErrors?: Partial<Record<FilterFieldName, string>>;
   onSearchChange: (value: string) => void;
   onFilterChange: (field: FilterFieldName, value: string) => void;
   onReset: () => void;
@@ -53,75 +56,40 @@ export function EventFiltersBar({
   sortBy,
   sortOrder,
   hasActiveFilters,
+  validationErrors = {},
   onSearchChange,
   onFilterChange,
   onReset,
 }: EventFiltersBarProps) {
   return (
-    <div className="rounded-xl border border-ink/10 bg-white p-4 shadow-xs sm:p-5">
+    <div className="surface-panel p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-bold text-ink">Find your event</h2>
+          <p className="mt-0.5 text-xs text-muted">Refine the calendar with a few quick filters.</p>
+        </div>
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-lime/50 text-sm font-black text-primary">⌕</span>
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
           <Input
             id="events-search"
             label="Search events"
             type="search"
+            maxLength={150}
             placeholder="Search by event name or venue..."
             value={searchInput}
+          error={validationErrors.q}
             onChange={(e) => onSearchChange(e.target.value)}
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="events-category" className="text-sm font-medium text-ink">
-            Category
-          </label>
-          <select
-            id="events-category"
-            value={category}
-            onChange={(e) => onFilterChange('category', e.target.value)}
-            className="w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          >
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value || 'all'} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField id="events-category" label="Category" value={category} error={validationErrors.category} options={CATEGORY_OPTIONS} onValueChange={(value) => onFilterChange('category', value)} />
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="events-sort-by" className="text-sm font-medium text-ink">
-              Sort by
-            </label>
-            <select
-              id="events-sort-by"
-              value={sortBy}
-              onChange={(e) => onFilterChange('sortBy', e.target.value)}
-              className="w-full rounded-lg border border-ink/20 bg-white px-2.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-            >
-              {SORT_BY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField id="events-sort-by" label="Sort by" value={sortBy} options={SORT_BY_OPTIONS} onValueChange={(value) => onFilterChange('sortBy', value)} />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="events-sort-order" className="text-sm font-medium text-ink">
-              Order
-            </label>
-            <select
-              id="events-sort-order"
-              value={sortOrder}
-              onChange={(e) => onFilterChange('sortOrder', e.target.value)}
-              className="w-full rounded-lg border border-ink/20 bg-white px-2.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-            >
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
-            </select>
-          </div>
+          <SelectField id="events-sort-order" label="Order" value={sortOrder} options={[{ value: 'asc', label: 'Ascending' }, { value: 'desc', label: 'Descending' }]} onValueChange={(value) => onFilterChange('sortOrder', value)} />
         </div>
 
         <Input
@@ -132,6 +100,7 @@ export function EventFiltersBar({
           step="0.01"
           placeholder="0"
           value={minPrice}
+          error={validationErrors.minPrice}
           onChange={(e) => onFilterChange('minPrice', e.target.value)}
         />
 
@@ -143,6 +112,7 @@ export function EventFiltersBar({
           step="0.01"
           placeholder="10000"
           value={maxPrice}
+          error={validationErrors.maxPrice}
           onChange={(e) => onFilterChange('maxPrice', e.target.value)}
         />
 
@@ -151,6 +121,7 @@ export function EventFiltersBar({
           label="Start date"
           type="date"
           value={startDate}
+          error={validationErrors.startDate}
           onChange={(e) => onFilterChange('startDate', e.target.value)}
         />
 
@@ -159,12 +130,13 @@ export function EventFiltersBar({
           label="End date"
           type="date"
           value={endDate}
+          error={validationErrors.endDate}
           onChange={(e) => onFilterChange('endDate', e.target.value)}
         />
       </div>
 
       {hasActiveFilters ? (
-        <div className="mt-4 flex justify-end border-t border-ink/10 pt-3">
+        <div className="mt-4 flex justify-end border-t border-ink/10 pt-4">
           <Button variant="outline" onClick={onReset}>
             Reset filters
           </Button>

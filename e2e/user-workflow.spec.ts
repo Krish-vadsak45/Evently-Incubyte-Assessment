@@ -55,13 +55,14 @@ test.describe('Workflow A — Regular User Lifecycle', () => {
     await expect(page.getByText('TypeScript Craft Workshop')).toBeVisible();
 
     await page.getByLabel('Search events').fill('Indie Fest');
-    await page.getByLabel('Category').selectOption('concert');
+    await page.getByLabel('Category').click();
+    await page.getByRole('option', { name: 'Concert' }).click();
 
     await expect(page.getByText(concert.name)).toBeVisible();
     await expect(page.getByText('TypeScript Craft Workshop')).toHaveCount(0);
 
     // 3. Navigate to event details and book 2 tickets
-    await page.getByRole('link', { name: /View Details/i }).first().click();
+    await page.getByRole('link', { name: /Details/i }).first().click();
     await expect(page).toHaveURL(new RegExp(`/events/${concert.id}$`));
     await expect(page.getByRole('heading', { name: concert.name })).toBeVisible();
 

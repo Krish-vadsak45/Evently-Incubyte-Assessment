@@ -37,7 +37,7 @@ const DEFAULT_LIMIT = 9;
 function parsePositiveInt(raw: string | null, fallback: number): number {
   if (!raw) return fallback;
   const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 1 ? parsed : fallback;
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : fallback;
 }
 
 function parseOptionalPrice(raw: string | null): number | undefined {
@@ -116,6 +116,39 @@ export function EventsPage() {
     [urlQ, category, minPriceStr, maxPriceStr, startDate, endDate, sortBy, sortOrder, page, limit],
   );
 
+  const filterErrors: Partial<Record<FilterFieldName, string>> = {};
+  const validatePrice = (value: string) => {
+    if (!value.trim()) return true;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 && Number.isSafeInteger(Math.round(parsed * 100)) && Math.abs(parsed * 100 - Math.round(parsed * 100)) <= 1e-6;
+  };
+  if (!validatePrice(minPriceStr)) filterErrors.minPrice = 'Enter a non-negative price with at most two decimal places.';
+  if (!validatePrice(maxPriceStr)) filterErrors.maxPrice = 'Enter a non-negative price with at most two decimal places.';
+  if (filterErrors.minPrice || filterErrors.maxPrice) {
+    const min = minPriceStr.trim() ? Number(minPriceStr) : undefined;
+    const max = maxPriceStr.trim() ? Number(maxPriceStr) : undefined;
+    if (min !== undefined && max !== undefined && Number.isFinite(min) && Number.isFinite(max) && min > max) {
+      filterErrors.minPrice = 'Minimum price cannot exceed maximum price.';
+    }
+  }
+  const isValidDateFilter = (value: string) => {
+    if (!value) return true;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const date = new Date(0);
+    date.setUTCFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() === Number(match[2]) - 1 && date.getUTCDate() === Number(match[3]);
+  };
+  if (!isValidDateFilter(startDate)) filterErrors.startDate = 'Enter a valid calendar date.';
+  if (!isValidDateFilter(endDate)) filterErrors.endDate = 'Enter a valid calendar date.';
+  if (!filterErrors.startDate && !filterErrors.endDate && startDate && endDate && startDate > endDate) {
+    filterErrors.startDate = 'Start date cannot be after end date.';
+  }
+  if (urlQ.length > 150) filterErrors.q = 'Search text must be 150 characters or fewer.';
+  if (rawCategory && !VALID_CATEGORIES.has(rawCategory as EventCategory)) {
+    filterErrors.category = 'Select a supported event category.';
+  }
+
   const hasActiveFilters = Boolean(
     urlQ.trim() ||
       category ||
@@ -127,7 +160,10 @@ export function EventsPage() {
       sortOrder !== 'asc',
   );
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useEventsQuery(queryParams);
+  const { data, isLoading, isFetching, isError, error, refetch } = useEventsQuery(
+    queryParams,
+    Object.keys(filterErrors).length === 0,
+  );
 
   const handleFilterChange = (field: FilterFieldName, value: string) => {
     setSearchParams((prev) => {
@@ -159,11 +195,26 @@ export function EventsPage() {
     error instanceof Error ? error.message : 'Failed to load upcoming events.';
 
   return (
-    <PageContainer
-      title="Discover Upcoming Events"
-      description="Browse concerts, conferences, workshops, and live experiences across India."
-    >
+    <PageContainer>
       <div className="space-y-6">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div>
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-lime/55 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-primary">
+              <span className="size-1.5 rounded-full bg-primary" /> The city is yours
+            </p>
+            <h1 className="max-w-3xl text-4xl font-extrabold tracking-[-0.045em] text-ink sm:text-5xl lg:text-6xl">
+              Make room for <span className="text-primary/55">something</span> memorable.
+            </h1>
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-muted sm:text-base">
+              Discover concerts, talks, sports, and live experiences worth leaving home for.
+            </p>
+          </div>
+          <div className="hidden shrink-0 rounded-2xl bg-primary px-5 py-4 text-white shadow-lg sm:block">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">Find your</p>
+            <p className="mt-1 text-lg font-bold">next good story <span className="text-lime">↗</span></p>
+          </div>
+        </div>
+
         <EventFiltersBar
           searchInput={searchDraft}
           category={category ?? ''}
@@ -174,19 +225,25 @@ export function EventsPage() {
           sortBy={sortBy}
           sortOrder={sortOrder}
           hasActiveFilters={hasActiveFilters}
+          validationErrors={filterErrors}
           onSearchChange={setSearchDraft}
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
         />
 
-        {isFetching && !isLoading ? (
-          <p className="text-xs font-medium text-primary" aria-live="polite">
-            Updating results...
-          </p>
+        {!isLoading && !isFetching && !isError && data ? (
+          <div className="flex items-center justify-between border-b border-ink/10 pb-3">
+            <h2 className="text-lg font-bold tracking-tight">Upcoming events</h2>
+            <p className="text-xs font-medium text-muted" aria-live="polite">
+              {isFetching ? 'Updating…' : `${data.pagination.totalItems} experiences`}
+            </p>
+          </div>
         ) : null}
 
-        {isLoading ? (
-          <LoadingState message="Loading upcoming events..." />
+        {Object.keys(filterErrors).length > 0 ? (
+          <ErrorState title="Check your filters" message="Correct the highlighted filter values to see matching events." />
+        ) : isLoading || isFetching ? (
+          <LoadingState variant="events" message="Loading upcoming events..." />
         ) : isError ? (
           <ErrorState
             title="Unable to load events"

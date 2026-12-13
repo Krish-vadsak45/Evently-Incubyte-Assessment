@@ -48,4 +48,11 @@ describe('Auth Zod Validators', () => {
       }),
     ).toThrow();
   });
+
+  it('accepts valid long multibyte passwords without imposing bcrypt byte limits', () => {
+    const multibytePassword = String.fromCodePoint(0x1f642).repeat(30);
+    expect(Buffer.byteLength(multibytePassword, 'utf8')).toBeGreaterThan(72);
+    expect(registerSchema.parse({ name: 'Example User', email: 'user@example.com', password: multibytePassword }).password).toBe(multibytePassword);
+    expect(loginSchema.parse({ email: 'user@example.com', password: multibytePassword }).password).toBe(multibytePassword);
+  });
 });

@@ -7,6 +7,7 @@ import { ErrorState } from '../../src/components/ErrorState.js';
 import { Pagination } from '../../src/components/Pagination.js';
 import { EventCard } from '../../src/features/events/EventCard.js';
 import { EventFiltersBar } from '../../src/features/events/EventFiltersBar.js';
+import { chooseSelectOption } from '../helpers/select.js';
 import { Event } from '../../src/types/event.js';
 
 const sampleEvent: Event = {
@@ -72,9 +73,9 @@ describe('Event Discovery Shared & Feature Components (Unit)', () => {
     expect(screen.getByText('concert')).toBeInTheDocument();
     expect(screen.getByText('Bengaluru Arena')).toBeInTheDocument();
     expect(screen.getByText('₹799.50')).toBeInTheDocument();
-    expect(screen.getByText(/42 seats left/i)).toBeInTheDocument();
+    expect(screen.getByText(/42 left/i)).toBeInTheDocument();
 
-    const link = screen.getByRole('link', { name: /view details/i });
+    const link = screen.getByRole('link', { name: /details/i });
     expect(link).toHaveAttribute('href', '/events/evt-1');
   });
 
@@ -104,13 +105,13 @@ describe('Event Discovery Shared & Feature Components (Unit)', () => {
     await user.type(screen.getByLabelText(/search events/i), 'a');
     expect(onSearchChange).toHaveBeenCalledWith('a');
 
-    await user.selectOptions(screen.getByLabelText(/category/i), 'conference');
+    await chooseSelectOption(user, /category/i, /conference/i);
     expect(onFilterChange).toHaveBeenCalledWith('category', 'conference');
 
-    await user.selectOptions(screen.getByLabelText(/sort by/i), 'ticketPrice');
+    await chooseSelectOption(user, /sort by/i, /ticket price/i);
     expect(onFilterChange).toHaveBeenCalledWith('sortBy', 'ticketPrice');
 
-    await user.selectOptions(screen.getByLabelText(/order/i), 'desc');
+    await chooseSelectOption(user, /order/i, /descending/i);
     expect(onFilterChange).toHaveBeenCalledWith('sortOrder', 'desc');
 
     await user.click(screen.getByRole('button', { name: /reset filters/i }));
